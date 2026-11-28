@@ -344,6 +344,15 @@
       renda_fixa: grupo(titulos, () => true),
       agro,
     };
+    // escopos da tela: os fluxos são somados antes de medir (Dietz e TIR não são média das classes)
+    const escopos = {
+      demais: grupo([...ativos.filter((a) => a.classe !== "cripto"), ...titulos,
+        ...(agro ? [{ aplicado: agro.aplicado, valor_atual: valorAgroHoje, fluxos: fAgro }] : [])], () => true),
+      cripto: classes.cripto && { ...classes.cripto },
+    };
+    const comValor = Object.values(escopos).filter(Boolean);
+    const somaEscopos = comValor.reduce((s, e) => s + e.valor_atual, 0);
+    for (const e of comValor) e.peso = somaEscopos > 0 ? e.valor_atual / somaEscopos : null;
     // caixa de proventos: o provento que fica guardado não volta ao bolso e a
     // parte da compra paga com ele não sai do bolso — ver FC.caixaProventos
     const cx = dados.caixa_proventos && dados.caixa_proventos.ativo ? dados.caixa_proventos : null;
@@ -373,9 +382,13 @@
     }
     const final = ativos.filter((a) => a.aplicado != null).reduce((s, a) => s + a.valor_atual, 0)
       + titulos.reduce((s, t) => s + t.valor_atual, 0) + (agro ? valorAgroHoje : 0) + (cx ? cx.saldo : 0) + (pts ? pts.externo : 0);
-    return { ativos, titulos, classes, total: fl.length ? resumoFluxos(fl, final, hoje) : null,
-      sem_custo: ativos.filter((a) => a.sem_custo).map((a) => a.ticker),
-      sem_preco: ativos.filter((a) => a.sem_preco && !a.sem_custo).map((a) => a.ticker) };
+    const sem_custo = ativos.filter((a) => a.sem_custo).map((a) => a.ticker);
+    const sem_preco = ativos.filter((a) => a.sem_preco && !a.sem_custo).map((a) => a.ticker);
+    // posição inicial sem data_base: só aviso, o ativo continua na conta
+    const sem_data_base = dados.ativos.filter((a) => a.item && !a.item.data_base && eventosDoAtivo(a.item, base.aportes).some((e) => e.id === "inicial"))
+      .map((a) => a.ticker);
+    return { ativos, titulos, classes, escopos, total: fl.length ? resumoFluxos(fl, final, hoje) : null,
+      sem_custo, sem_preco, faltando: { sem_custo, sem_preco, sem_data_base } };
   }
 
   // ---------------------------------------------------------------- rebanho no tempo

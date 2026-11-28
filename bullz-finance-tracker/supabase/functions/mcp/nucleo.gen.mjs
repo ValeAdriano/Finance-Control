@@ -3626,6 +3626,15 @@ FC.config = {
       renda_fixa: grupo(titulos, () => true),
       agro,
     };
+    // escopos da tela: os fluxos são somados antes de medir (Dietz e TIR não são média das classes)
+    const escopos = {
+      demais: grupo([...ativos.filter((a) => a.classe !== "cripto"), ...titulos,
+        ...(agro ? [{ aplicado: agro.aplicado, valor_atual: valorAgroHoje, fluxos: fAgro }] : [])], () => true),
+      cripto: classes.cripto && { ...classes.cripto },
+    };
+    const comValor = Object.values(escopos).filter(Boolean);
+    const somaEscopos = comValor.reduce((s, e) => s + e.valor_atual, 0);
+    for (const e of comValor) e.peso = somaEscopos > 0 ? e.valor_atual / somaEscopos : null;
     // caixa de proventos: o provento que fica guardado não volta ao bolso e a
     // parte da compra paga com ele não sai do bolso — ver FC.caixaProventos
     const cx = dados.caixa_proventos && dados.caixa_proventos.ativo ? dados.caixa_proventos : null;
@@ -3655,9 +3664,13 @@ FC.config = {
     }
     const final = ativos.filter((a) => a.aplicado != null).reduce((s, a) => s + a.valor_atual, 0)
       + titulos.reduce((s, t) => s + t.valor_atual, 0) + (agro ? valorAgroHoje : 0) + (cx ? cx.saldo : 0) + (pts ? pts.externo : 0);
-    return { ativos, titulos, classes, total: fl.length ? resumoFluxos(fl, final, hoje) : null,
-      sem_custo: ativos.filter((a) => a.sem_custo).map((a) => a.ticker),
-      sem_preco: ativos.filter((a) => a.sem_preco && !a.sem_custo).map((a) => a.ticker) };
+    const sem_custo = ativos.filter((a) => a.sem_custo).map((a) => a.ticker);
+    const sem_preco = ativos.filter((a) => a.sem_preco && !a.sem_custo).map((a) => a.ticker);
+    // posição inicial sem data_base: só aviso, o ativo continua na conta
+    const sem_data_base = dados.ativos.filter((a) => a.item && !a.item.data_base && eventosDoAtivo(a.item, base.aportes).some((e) => e.id === "inicial"))
+      .map((a) => a.ticker);
+    return { ativos, titulos, classes, escopos, total: fl.length ? resumoFluxos(fl, final, hoje) : null,
+      sem_custo, sem_preco, faltando: { sem_custo, sem_preco, sem_data_base } };
   }
 
   // ---------------------------------------------------------------- rebanho no tempo
@@ -7187,8 +7200,9 @@ FC.config = {
  * bem acima tende a 100, bem abaixo tende a 0. A nota geral é a média das
  * partes ponderada pelo valor médio de cada uma no período.
  *
- * FC.desempenho.calcula({ pontos, ciclos, ix, ibov, periodo, hoje }) —
- * `pontos` e `ciclos` vêm de FC.rentab.serieDiaria. */
+ * FC.desempenho.calcula({ pontos, ciclos, ix, ibov, periodo, hoje, partes }) —
+ * `pontos` e `ciclos` vêm de FC.rentab.serieDiaria; `partes` (padrão: PARTES)
+ * escolhe o que entra na nota. */
 (function () {
   const FC = (window.FC = window.FC || {});
   const D = () => FC.datas;
@@ -7273,7 +7287,7 @@ FC.config = {
       nota: notaPond / venda, valor_medio: venda, vendas: vendidos.length, cabecas };
   }
 
-  function calcula({ pontos, ciclos = [], ix, ibov, periodo = "mes", hoje = D().hoje() }) {
+  function calcula({ pontos, ciclos = [], ix, ibov, periodo = "mes", hoje = D().hoje(), partes: escolhidas = PARTES }) {
     if (!pontos || pontos.length < 2) return vazio(periodo, null, hoje, "sem histórico");
     let de, ate = hoje;
     if (periodo === "dia") {
@@ -7286,7 +7300,7 @@ FC.config = {
     const dias = Math.max(1, D().dias(trecho[0].data, trecho.at(-1).data));
 
     // por parte, de uma vez: o retorno encadeado dia a dia (TWR) e o valor médio
-    const acc = PARTES.filter((p) => !p.porVendas).map((p) => ({ ...p, f: 1, soma: 0, n: 0 }));
+    const acc = escolhidas.filter((p) => !p.porVendas).map((p) => ({ ...p, f: 1, soma: 0, n: 0 }));
     const notaGeral = (ate) => {
       let somaPeso = 0, somaNota = 0;
       const partes = [];
@@ -7299,7 +7313,7 @@ FC.config = {
         somaPeso += peso; somaNota += peso * nt;
         partes.push({ chave: a.chave, nome: a.nome, ref: a.ref, nome_ref: a.nome_ref, retorno: r, retorno_ref: rr, nota: nt, valor_medio: peso });
       }
-      const agro = parteAgro(ciclos, trecho[0].data, ate, ix);
+      const agro = escolhidas.some((p) => p.porVendas) ? parteAgro(ciclos, trecho[0].data, ate, ix) : null;
       if (agro) { somaPeso += agro.valor_medio; somaNota += agro.valor_medio * agro.nota; partes.push(agro); }
       if (!somaPeso) return null;
       for (const p of partes) p.peso = p.valor_medio / somaPeso;
