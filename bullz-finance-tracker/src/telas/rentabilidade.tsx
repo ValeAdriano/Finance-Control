@@ -1,5 +1,5 @@
 /* Investimentos › Rentabilidade, por escopo (Geral, Demais, Cripto): quanto
- * vale e quanto ganhou, o que ficou fora da conta, o desempenho por período,
+ * vale e quanto ganhou, o que ficou fora da conta, o que aconteceu, os ativos, o desempenho por período,
  * o crescimento do patrimônio e, fechadas, as medidas técnicas. */
 import React, { useState } from "react";
 import { View } from "react-native";
@@ -15,6 +15,8 @@ import { formAtivo, formRendaFixa } from "./comum/formularios";
 import { corPct, pctTxt } from "./comum/rentab";
 import { CRESC_PADRAO, Crescimento, DetalhesTecnicos, type Escopo, garanteIbov, Macro, resumoIR, serieDoPainel } from "./comum/blocos";
 import { DesempenhoPorPeriodo } from "./comum/desempenho";
+import { OQueAconteceu, refBtc, refCdi, temBtc } from "./comum/aconteceu";
+import { ListaRentab } from "./comum/lista-rentab";
 import FC from "../nucleo";
 
 const ok = (v: any) => FC.ok(v);
@@ -54,29 +56,20 @@ function Avisos({ d, escopo, linhaIncompleta }: { d: any; escopo: Escopo; linhaI
 }
 
 // quanto cada referência andou desde `de`, sem anualizar
-function referencias(escopo: "demais" | "cripto", de: string): Array<[string, string]> {
-  const e = FC.estado, ix = e.mercado.indices, hoje = FC.datas.hoje();
-  const dias = FC.datas.dias(de, hoje);
-  const indice = (nome: "cdi" | "ipca") => {
-    if (!ix || ix.vazio || typeof ix.fator !== "function") return "sem histórico";
-    const f = ix.fator(nome, nome === "cdi" ? 100 : 0, de, hoje).f;
-    return f === 1 && dias >= 5 ? "sem histórico" : pctTxt((f - 1) * 100, 1);
-  };
-  const preco = (serie: any) => {
-    const a = serie && serie.length && de >= serie[0][0] ? FC.carteira.precoEm(serie, de) : null;
-    const b = a ? FC.carteira.precoEm(serie, hoje) : null;
-    return a && b ? pctTxt((b / a - 1) * 100, 1) : "sem histórico";
-  };
-  if (escopo === "demais") {
-    if (!e.bench) garanteIbov(Math.ceil(dias / 365) + 1);
-    return [["CDI", indice("cdi")], ["IPCA", indice("ipca")], ["Ibovespa", e.bench ? preco(e.bench.ibov) : "carregando…"]];
-  }
-  // Bitcoin só quando a pessoa o acompanha (é de onde vem o histórico)
-  const btc = (e.mercado.historicos || {}).BTC;
-  return [...(btc && btc.precos ? [["Bitcoin", preco(btc.precos)] as [string, string]] : []), ["CDI", indice("cdi")]];
+function referencias(d: any, escopo: "demais" | "cripto", de: string): Array<[string, string]> {
+  const e = FC.estado, hoje = FC.datas.hoje();
+  const txt = (v: number | null) => (v == null ? "sem histórico" : pctTxt(v, 1));
+  // Bitcoin só quando está na lista da pessoa
+  if (escopo === "cripto") return [...(temBtc(d) ? [["Bitcoin", txt(refBtc(de))] as [string, string]] : []), ["CDI", txt(refCdi(de))]];
+  const ix = e.mercado.indices;
+  const f = ix && !ix.vazio && typeof ix.fator === "function" ? ix.fator("ipca", 0, de, hoje).f : null;
+  const ipca = f == null || (f === 1 && FC.datas.dias(de, hoje) >= 5) ? null : (f - 1) * 100;
+  if (!e.bench) garanteIbov(Math.ceil(FC.datas.dias(de, hoje) / 365) + 1);
+  const g = e.bench ? FC.rentab.crescimentoIndice("ibov", de, hoje, ix, e.bench.ibov) : null;
+  return [["CDI", txt(refCdi(de))], ["IPCA", txt(ipca)], ["Ibovespa", e.bench ? txt(g == null ? null : (g - 1) * 100) : "carregando…"]];
 }
 
-function CartaoEscopo({ escopo, r, aoVer }: { escopo: "demais" | "cripto"; r: any; aoVer: () => void }) {
+function CartaoEscopo({ d, escopo, r, aoVer }: { d: any; escopo: "demais" | "cripto"; r: any; aoVer: () => void }) {
   const t = useTema();
   return (
     <Cartao style={{ flexGrow: 1 }}>
@@ -92,7 +85,7 @@ function CartaoEscopo({ escopo, r, aoVer }: { escopo: "demais" | "cripto"; r: an
               <Kpi pequeno rotulo="Rendeu no período" valor={pctTxt(r.periodo_pct)} cls={corPct(r.periodo_pct)} peq={`desde ${FC.datas.br(r.desde)}`} />
             </Kpis>
           </View>
-          <T v="peq" style={{ marginTop: t.espaco.e2 }}>No mesmo intervalo: {referencias(escopo, r.desde).map(([n, v]) => `${n} ${v}`).join(" · ")}</T>
+          <T v="peq" style={{ marginTop: t.espaco.e2 }}>No mesmo intervalo: {referencias(d, escopo, r.desde).map(([n, v]) => `${n} ${v}`).join(" · ")}</T>
         </>
       ) : <T v="p" style={{ marginTop: t.espaco.e2 }}>Sem dados suficientes para calcular.</T>}
       <Botao variante="texto" onPress={aoVer} style={{ marginTop: t.espaco.e2 }}>{`Ver só ${NOMES[escopo]}`}</Botao>
@@ -189,14 +182,16 @@ export default function Rentabilidade() {
           ) : null}
           {escopo === "geral" && temCripto ? (
             <Grade colunas={2} style={{ marginTop: t.espaco.e4 }}>
-              <CartaoEscopo escopo="demais" r={rt.escopos.demais} aoVer={() => mudaEscopo("demais")} />
-              <CartaoEscopo escopo="cripto" r={rt.escopos.cripto} aoVer={() => mudaEscopo("cripto")} />
+              <CartaoEscopo d={d} escopo="demais" r={rt.escopos.demais} aoVer={() => mudaEscopo("demais")} />
+              <CartaoEscopo d={d} escopo="cripto" r={rt.escopos.cripto} aoVer={() => mudaEscopo("cripto")} />
             </Grade>
           ) : null}
-          {escopo !== "geral" && r ? <T v="peq" style={{ marginTop: t.espaco.e2 }}>No mesmo intervalo: {referencias(escopo, r.desde).map(([n, v]) => `${n} ${v}`).join(" · ")}</T> : null}
+          {escopo !== "geral" && r ? <T v="peq" style={{ marginTop: t.espaco.e2 }}>No mesmo intervalo: {referencias(d, escopo, r.desde).map(([n, v]) => `${n} ${v}`).join(" · ")}</T> : null}
+          <OQueAconteceu d={d} escopo={escopo} />
+          <ListaRentab key={`ativos-${escopo}`} d={d} escopo={escopo} />
           <DesempenhoPorPeriodo d={d} escopo={escopo} />
           <Crescimento d={d} cresc={cresc} setCresc={setCresc} escopo={escopo} />
-          {r ? <DetalhesTecnicos key={escopo} d={d} imp={resumoIR(d)} escopo={escopo} /> : null}
+          {r ? <DetalhesTecnicos key={`medidas-${escopo}`} d={d} imp={resumoIR(d)} escopo={escopo} /> : null}
         </>
       )}
     </Pagina>

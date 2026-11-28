@@ -14,12 +14,12 @@ import { vibra } from "../../plataforma/vibra";
 export type Periodo = "dia" | "mes" | "ano" | "tudo";
 
 // chips de período, compartilhados com o Início
-export function ChipsPeriodo<P extends string>({ opcoes, valor, aoMudar, centro = true }: {
-  opcoes: Array<{ v: P; rotulo: string }>; valor: P; aoMudar: (p: P) => void; centro?: boolean;
+export function ChipsPeriodo<P extends string>({ opcoes, valor, aoMudar, centro = true, rotulo = "Período" }: {
+  opcoes: Array<{ v: P; rotulo: string }>; valor: P; aoMudar: (p: P) => void; centro?: boolean; rotulo?: string;
 }) {
   const t = useTema();
   return (
-    <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: centro ? "center" : "flex-start" }} accessibilityRole="radiogroup" accessibilityLabel="Período">
+    <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: centro ? "center" : "flex-start" }} accessibilityRole="radiogroup" accessibilityLabel={rotulo}>
       {opcoes.map((p) => {
         const sel = p.v === valor;
         return (
