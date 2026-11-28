@@ -3918,6 +3918,12 @@ FC.config = {
     return { pontos, inicio, ciclos };
   }
 
+  // a série a partir do primeiro dia em que alguma das `chaves` de partes existe
+  function desdeAsPartes(pontos, chaves) {
+    const i = pontos.findIndex((p) => chaves.some((k) => p.partes[k].valor || p.partes[k].fluxo));
+    return i < 0 ? [] : pontos.slice(i);
+  }
+
   // TWR da série: encadeia o retorno de cada dia descontando o fluxo do dia
   function twr(pontos) {
     let f = 1;
@@ -4027,7 +4033,7 @@ FC.config = {
     });
   }
 
-  FC.rentab = { insights, ordenaAtivos, dietzDetalhe, crescimentoIndice, comparaIndices, preparaIndices, xirr, dietz, anualiza, avaliaTitulo, avaliaAtivo, carteira, serieDiaria, twr,
+  FC.rentab = { insights, ordenaAtivos, dietzDetalhe, crescimentoIndice, comparaIndices, preparaIndices, xirr, dietz, anualiza, avaliaTitulo, avaliaAtivo, carteira, desdeAsPartes, serieDiaria, twr,
     lotesDoTitulo, valorTituloEm, rotuloTaxa, PADRAO_TAXA, ciclosDoRebanho };
 })();
 

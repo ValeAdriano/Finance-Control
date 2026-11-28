@@ -217,15 +217,31 @@ export function garanteIbov(anos: number) {
     .catch((err: any) => { console.error(err); e.bench = { ibov: [], erro: true }; })
     .finally(() => { benchPedido = false; });
 }
+// o escopo da tela Rentabilidade: a mesma série, só com as partes dele
+export type Escopo = "geral" | "demais" | "cripto";
+const PARTES_ESCOPO: Partial<Record<Escopo, string[]>> = { demais: ["rv_demais", "rf", "agro"], cripto: ["rv_cripto"] };
+export function serieDoEscopo(d: any, escopo: Escopo = "geral"): any[] {
+  const pontos = serieDoPainel(d).pontos;
+  const chaves = PARTES_ESCOPO[escopo];
+  if (!chaves) return pontos;
+  const soma = (p: any, campo: string) => chaves.reduce((s, k) => s + p.partes[k][campo], 0);
+  // shortcut: a série não separa proventos por escopo, então todos contam em Demais (cripto fica com zero);
+  // separar no núcleo quando algum ativo de cripto pagar provento
+  return FC.rentab.desdeAsPartes(pontos, chaves).map((p: any) => ({ data: p.data, valor: soma(p, "valor"), fluxo: soma(p, "fluxo"),
+    proventos: escopo === "cripto" ? 0 : p.proventos }));
+}
 // a nota do velocímetro (cara: usa a série diária, que já fica em cache)
-export function desempenhoDoPainel(d: any, periodo: string) {
+export function desempenhoDoPainel(d: any, periodo: string, partes?: any[], escopo: Escopo = "geral") {
   const e = FC.estado;
   const ser = serieDoPainel(d);
   // renda variável precisa do Ibovespa: pede o histórico se ainda não veio
   const temRv = ser.pontos.length && ser.pontos.at(-1).partes && ser.pontos.at(-1).partes.rv.valor > 0.5;
   if (temRv && !e.bench && ser.inicio) garanteIbov(Math.ceil(FC.datas.dias(ser.inicio, FC.datas.hoje()) / 365) + 1);
   try {
-    return FC.desempenho.calcula({ pontos: ser.pontos, ciclos: ser.ciclos || [], ix: e.mercado.indices, ibov: e.bench && e.bench.ibov, periodo });
+    // fora do geral, o período começa quando o escopo começa, não com a carteira
+    const chaves = PARTES_ESCOPO[escopo];
+    const pontos = chaves ? FC.rentab.desdeAsPartes(ser.pontos, chaves) : ser.pontos;
+    return FC.desempenho.calcula({ pontos, ciclos: ser.ciclos || [], ix: e.mercado.indices, ibov: e.bench && e.bench.ibov, periodo, partes });
   } catch (err) {
     console.error(err);
     return { suficiente: false, score: 50, faixa: FC.desempenho.faixaDe(50), partes: [], tendencia: [] };
@@ -250,21 +266,23 @@ function BotaoComparar({ k, ativo, onPress }: { k: "selic" | "ibov"; ativo: bool
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: ativo }}
       style={{ borderWidth: 1.5, borderColor: ativo ? borda : t.cores.linha2, backgroundColor: ativo ? fundo : "transparent",
-        borderRadius: 980, paddingVertical: 5, paddingHorizontal: 12, minHeight: 32, justifyContent: "center" }}>
+        borderRadius: 980, paddingVertical: 5, paddingHorizontal: 12, minHeight: 44, justifyContent: "center" }}>
       <Text style={{ fontSize: 13.5, color: ativo ? cor : t.cores.ink2, fontWeight: ativo ? "600" : "400" }}>{k === "selic" ? "Selic" : "Ibovespa"}</Text>
     </Pressable>
   );
 }
 
-export function Crescimento({ d, cresc, setCresc }: { d: any; cresc: typeof CRESC_PADRAO; setCresc: (c: typeof CRESC_PADRAO) => void }) {
+export function Crescimento({ d, cresc, setCresc, escopo = "geral" }: {
+  d: any; cresc: typeof CRESC_PADRAO; setCresc: (c: typeof CRESC_PADRAO) => void; escopo?: Escopo;
+}) {
   const t = useTema();
   const [cmp, setCmp] = useState(() => FC.local.ler("cresc-comparar", { selic: false, ibov: false }));
   const hoje = FC.datas.hoje();
-  const ser = serieDoPainel(d);
-  const painel = ser.pontos;
-  const anotados = (d.registros || []).filter((r: any) => r.origem === "importado").map((r: any) => ({ data: r.data, valor: r.patrimonio }));
+  const painel = serieDoEscopo(d, escopo);
+  // o total anotado à parte é da carteira inteira: não vale para um escopo
+  const anotados = (escopo === "geral" ? d.registros || [] : []).filter((r: any) => r.origem === "importado").map((r: any) => ({ data: r.data, valor: r.patrimonio }));
   if (!painel.length && !anotados.length) return null;
-  const primeiroDia = [anotados[0] && anotados[0].data, ser.inicio].filter(Boolean).sort()[0];
+  const primeiroDia = [anotados[0] && anotados[0].data, painel[0] && painel[0].data].filter(Boolean).sort()[0];
   const periodos: Record<string, [string, string]> = { ano: [FC.datas.soma(hoje, -365), hoje], mes: [FC.datas.soma(hoje, -30), hoje], tudo: [primeiroDia, hoje],
     custom: [cresc.de || FC.datas.soma(hoje, -90), cresc.ate || hoje] };
   const [de, ate] = periodos[cresc.periodo] || periodos.tudo;
@@ -343,7 +361,7 @@ export function Crescimento({ d, cresc, setCresc }: { d: any; cresc: typeof CRES
 
   const subtitulo = `${cresc.periodo === "tudo" ? "desde " + FC.datas.mesAno(primeiroDia) : cresc.periodo === "ano" ? "últimos 12 meses" : FC.datas.br(de) + " a " + FC.datas.br(ate)} · um ponto por ${grao === "mes" ? "mês" : grao}`;
   return (
-    <Secao titulo="Crescimento do patrimônio" sub={subtitulo}>
+    <Secao titulo="Crescimento do patrimônio" sub={escopo === "geral" ? subtitulo : `${escopo === "cripto" ? "só cripto" : "sem a cripto"} · ${subtitulo}`}>
       <Cartao>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 24, alignItems: "center" }}>
           <Segmentado rotuloA11y="Período" valor={cresc.periodo} aoMudar={(p) => setCresc({ ...cresc, periodo: p })}
@@ -457,17 +475,19 @@ export function Frase({ c }: { c: any }) {
 // "ver detalhes": as medidas técnicas, por classe, e os juros do dia
 const CLASSES_RT: Array<[string, string, string]> = [["bolsa", "Ações, FIIs e ETFs", "s1"], ["cripto", "Cripto", "s3"],
   ["renda_fixa", "Renda fixa", "s2"], ["agro", "Agronegócio", "s5"]];
-export function DetalhesTecnicos({ d, imp, aberto }: { d: any; imp: any; aberto?: boolean }) {
+// sem `escopo` (Início) mostra a carteira toda e a nota sobre a frase de cima
+export function DetalhesTecnicos({ d, imp, escopo }: { d: any; imp: any; escopo?: Escopo }) {
   const t = useTema();
-  const rt = d.rentab, tt = rt && rt.total;
+  const rt = d.rentab, so = escopo && escopo !== "geral" ? escopo : null;
+  const tt = rt && (so ? rt.escopos[so] : rt.total);
   const p = (v: any) => (ok(v) ? `${FC.fmt.delta(v, 2)}%` : "—");
   const cor = (v: any) => (ok(v) ? (v >= 0 ? "pos" : "neg") : "fraco");
   let twr = null;
-  try { const s = serieDoPainel(d).pontos; if (s.length >= 2) twr = FC.rentab.twr(s); } catch (err) { console.error(err); }
-  const Caixa = aberto ? View : Detalhes;
-  const classes = tt ? CLASSES_RT.filter(([k]) => rt.classes[k] && (k !== "agro" || FC.modulo("agro"))) : [];
+  try { const s = serieDoEscopo(d, escopo); if (s.length >= 2) twr = FC.rentab.twr(s); } catch (err) { console.error(err); }
+  const classes = tt ? CLASSES_RT.filter(([k]) => rt.classes[k] && (k !== "agro" || FC.modulo("agro"))
+    && (!so || (so === "cripto") === (k === "cripto"))) : [];
   return (
-    <Caixa>
+    <Detalhes rotulo={escopo ? "Medidas técnicas (TIR, TWR, Dietz, juros do dia)" : undefined}>
       {tt ? (
         <Kpis>
           <Kpi pequeno rotulo="TIR" ajuda="Taxa interna de retorno com a data de cada aporte, resgate e provento (XIRR): a taxa anual que o dinheiro rendeu. Aparece a partir de 90 dias."
@@ -497,9 +517,9 @@ export function DetalhesTecnicos({ d, imp, aberto }: { d: any; imp: any; aberto?
         </View>
       ) : null}
       <View style={{ marginTop: t.espaco.e4 }}><Macro m={d.macro} /></View>
-      <T v="p" style={{ marginTop: t.espaco.e3 }}>A frase de cima usa a TIR (o rendimento ao ano, com a data de cada aporte) e compara com o CDI e o IPCA acumulados desde o primeiro aporte. Os valores ainda não descontam o IR, que aparece no total líquido.</T>
-      <Pressable onPress={() => vai("/irpf")} style={{ marginTop: t.espaco.e2 }}><T style={{ fontSize: 13, color: t.cores.acento }}>Relatório para a declaração do IR ›</T></Pressable>
-    </Caixa>
+      <T v="p" style={{ marginTop: t.espaco.e3 }}>{escopo ? "" : "A frase de cima usa a TIR (o rendimento ao ano, com a data de cada aporte) e compara com o CDI e o IPCA acumulados desde o primeiro aporte. "}Os valores ainda não descontam o IR, que aparece no total líquido.</T>
+      <Pressable onPress={() => vai("/irpf")} accessibilityRole="link" style={{ marginTop: t.espaco.e2, minHeight: 44, justifyContent: "center" }}><T style={{ fontSize: 13, color: t.cores.acento }}>Relatório para a declaração do IR ›</T></Pressable>
+    </Detalhes>
   );
 }
 

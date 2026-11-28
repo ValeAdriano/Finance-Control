@@ -7,7 +7,7 @@ import { Pressable, Text, View } from "react-native";
 import { useTema } from "../../tema";
 import { useMedidas } from "../../ui/medidas";
 import { B, Cartao, Num, Pilula, Secao, T } from "../../ui/kit";
-import { desempenhoDoPainel } from "./blocos";
+import { desempenhoDoPainel, type Escopo } from "./blocos";
 import FC from "../../nucleo";
 import { vibra } from "../../plataforma/vibra";
 
@@ -19,13 +19,13 @@ export function ChipsPeriodo<P extends string>({ opcoes, valor, aoMudar, centro 
 }) {
   const t = useTema();
   return (
-    <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: centro ? "center" : "flex-start" }} accessibilityRole="tablist" accessibilityLabel="Período">
+    <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: centro ? "center" : "flex-start" }} accessibilityRole="radiogroup" accessibilityLabel="Período">
       {opcoes.map((p) => {
         const sel = p.v === valor;
         return (
-          <Pressable key={p.v} onPress={() => { if (!sel) vibra.toque(); aoMudar(p.v); }} accessibilityRole="tab" accessibilityState={{ selected: sel }}
-            style={{ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 980, minHeight: 32, justifyContent: "center",
-              backgroundColor: sel ? t.cores.ink : t.cores.campo }}>
+          <Pressable key={p.v} onPress={() => { if (!sel) vibra.toque(); aoMudar(p.v); }} accessibilityRole="radio" aria-checked={sel} accessibilityState={{ checked: sel }}
+            style={({ pressed, hovered }: any) => ({ paddingVertical: 6, paddingHorizontal: 14, borderRadius: 980, minHeight: 44, justifyContent: "center",
+              backgroundColor: sel ? t.cores.ink : t.cores.campo, opacity: pressed || (hovered && !sel) ? 0.75 : 1 })}>
             <Text style={{ fontSize: 13.5, fontWeight: sel ? "600" : "400", color: sel ? t.cores.bg : t.cores.ink2 }}>{p.rotulo}</Text>
           </Pressable>
         );
@@ -55,8 +55,20 @@ function quando(des: any) {
   return `${FC.datas.br(des.de)} a ${FC.datas.br(des.ate)}`;
 }
 
+// cripto contra o CDI: o desempenho não tem o Bitcoin como referência
+const PARTES_ESCOPO: Partial<Record<Escopo, any[]>> = {
+  demais: [{ chave: "rv_demais", nome: "Bolsa", ref: "ibov", nome_ref: "Ibovespa" },
+    ...FC.desempenho.PARTES.filter((p: any) => p.chave !== "rv")],
+  cripto: [{ chave: "rv_cripto", nome: "Cripto", ref: "cdi", nome_ref: "CDI" }],
+};
+const RODAPE: Record<Escopo, string> = {
+  geral: "Renda variável (ações, FIIs, ETFs e cripto) contra o Ibovespa, renda fixa contra o CDI e o agro só quando há venda, contra o CDI do mesmo prazo.",
+  demais: "Bolsa (ações, FIIs e ETFs) contra o Ibovespa, renda fixa contra o CDI e o agro só quando há venda, contra o CDI do mesmo prazo.",
+  cripto: "Cripto contra o CDI do mesmo período.",
+};
+
 // a frase do veredito: o geral pela faixa e o que mais pesou nele
-function veredito(des: any): React.ReactNode {
+function veredito(des: any, sujeito: string): React.ReactNode {
   const partes = des.partes as any[];
   const uma = (p: any) => {
     const dif = p.retorno - p.retorno_ref;
@@ -65,8 +77,7 @@ function veredito(des: any): React.ReactNode {
     return <>{nome} {dif > 0 ? "rendeu" : "ficou"} <B>{pp(dif)}</B> {dif > 0 ? "acima" : "atrás"} do {p.nome_ref}.</>;
   };
   if (partes.length === 1) return uma(partes[0]);
-  const geral = des.faixa.chave === "acima" ? "Sua carteira foi melhor que as referências."
-    : des.faixa.chave === "abaixo" ? "Sua carteira ficou atrás das referências." : "Sua carteira andou junto com as referências.";
+  const geral = `${sujeito} ${des.faixa.chave === "acima" ? "foi melhor que as" : des.faixa.chave === "abaixo" ? "ficou atrás das" : "andou junto com as"} referências.`;
   // o que mais puxa a nota para longe dos 50
   const puxa = [...partes].sort((a, b) => Math.abs(b.peso * (b.nota - 50)) - Math.abs(a.peso * (a.nota - 50)))[0];
   return <>{geral} {uma(puxa)}</>;
@@ -119,26 +130,27 @@ function LinhaFora({ nome, texto }: { nome: string; texto: string }) {
   );
 }
 
-export function DesempenhoPorPeriodo({ d }: { d: any }) {
+export function DesempenhoPorPeriodo({ d, escopo = "geral" }: { d: any; escopo?: Escopo }) {
   const t = useTema();
   const [periodo, setPeriodo] = useState<Periodo>(() => {
     const p = FC.local.ler("inicio-periodo", "mes");
     return PERIODOS.some((x) => x.v === p) ? p : "mes";
   });
-  const des = desempenhoDoPainel(d, periodo);
-  const temAgro = FC.modulo("agro") && d.resumo && d.resumo.agro > 0;
+  const des = desempenhoDoPainel(d, periodo, PARTES_ESCOPO[escopo], escopo);
+  const mudaPeriodo = (p: Periodo) => { FC.local.gravar("inicio-periodo", p); setPeriodo(p); };
+  const temAgro = escopo !== "cripto" && FC.modulo("agro") && d.resumo && d.resumo.agro > 0;
   const semAgro = des.suficiente && temAgro && !des.partes.some((p: any) => p.chave === "agro");
   return (
     <Secao titulo="Desempenho contra as referências" sub="cada parte da carteira contra a sua referência">
       <Cartao>
-        <ChipsPeriodo opcoes={PERIODOS} valor={periodo} aoMudar={setPeriodo} centro={false} />
+        <ChipsPeriodo opcoes={PERIODOS} valor={periodo} aoMudar={mudaPeriodo} centro={false} />
         {des.suficiente ? (
           <>
             <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10, marginTop: t.espaco.e4 }}>
               <Pilula cor={des.faixa.cor}>{`${Math.round(des.score)} · ${des.faixa.nome}`}</Pilula>
               <T v="peq">{quando(des)}</T>
             </View>
-            <T style={{ marginTop: t.espaco.e3, fontSize: 16, lineHeight: 23 }}>{veredito(des)}</T>
+            <T style={{ marginTop: t.espaco.e3, fontSize: 16, lineHeight: 23 }}>{veredito(des, escopo === "demais" ? "Fora a cripto, sua carteira" : "Sua carteira")}</T>
             <View style={{ marginTop: t.espaco.e2 }}>
               {des.partes.map((p: any, i: number) => <LinhaParte key={p.chave} p={p} ultima={i === des.partes.length - 1 && !semAgro} />)}
               {semAgro ? <LinhaFora nome="Agro" texto="sem venda no período: o gado só conta quando é vendido" /> : null}
@@ -149,7 +161,7 @@ export function DesempenhoPorPeriodo({ d }: { d: any }) {
         )}
       </Cartao>
       <T v="p" style={{ marginTop: t.espaco.e3 }}>
-        Retorno sem contar aportes e resgates. Renda variável (ações, FIIs, ETFs e cripto) contra o Ibovespa, renda fixa contra o CDI e o agro só quando há venda, contra o CDI do mesmo prazo. A nota vai de 0 a 100: 50 é empatar com a referência.
+        Retorno sem contar aportes e resgates. {RODAPE[escopo]} A nota vai de 0 a 100: 50 é empatar com a referência.
       </T>
     </Secao>
   );

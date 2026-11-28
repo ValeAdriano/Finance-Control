@@ -87,3 +87,10 @@ test("com `partes`, só elas entram na nota, cada uma com a sua referência", ()
   assert.equal(r.partes[0].peso, 1);
   perto(r.partes[0].retorno, (Math.pow(1.005, 30) - 1) * 100, 1e-6);
 });
+
+test("desdeAsPartes: o escopo começa no seu primeiro dia, não no da carteira", () => {
+  const p = mista(); // PETR4 em -40, BTC só em -30
+  assert.equal(FC.rentab.desdeAsPartes(p, ["rv_cripto"])[0].data, dia(-30));
+  assert.equal(FC.rentab.desdeAsPartes(p, ["rv_demais", "rf"])[0].data, dia(-40));
+  assert.equal(FC.rentab.desdeAsPartes(p, ["agro"]).length, 0);
+});
