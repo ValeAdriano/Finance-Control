@@ -60,7 +60,7 @@ export function ResumoInvestido({ d, compacto = false }: { d: any; compacto?: bo
           <T v="p" style={{ marginTop: t.espaco.e3 }}>Cada aporte entra com a sua data: o retorno no período divide o ganho pelo capital médio que ficou aplicado (Modified Dietz), e a TIR é a taxa anual equivalente — aparece a partir de 90 dias de história.</T>
         </Detalhes>
         {rt.sem_custo.length ? <T v="p" style={{ marginTop: t.espaco.e2 }}>Fora da conta: {rt.sem_custo.join(", ")}, sem preço médio — sem o custo não dá para saber o ganho. Preencha em Investimentos → Editar.</T> : null}
-        {rt.sem_preco && rt.sem_preco.length ? <T v="p" style={{ marginTop: t.espaco.e2 }}>Fora da conta por enquanto: {rt.sem_preco.join(", ")}, sem cotação no momento.</T> : null}
+        {rt.sem_preco && rt.sem_preco.length ? <T v="p" style={{ marginTop: t.espaco.e2 }}>Fora da conta por enquanto: {rt.sem_preco.join(", ")}, sem cotação no momento ou com venda sem preço/valor; confira os lançamentos.</T> : null}
       </Cartao>
     </Secao>
   );
@@ -164,7 +164,7 @@ export function BlocoRentabAtivo({ ticker }: { ticker: string }) {
     <View>
       <T style={{ fontSize: 17, fontWeight: "600", marginTop: 22, marginBottom: 8 }}>Rentabilidade por aporte</T>
       {r.sem_custo ? <Mensagem tipo="alerta" icone="info" style={{ marginBottom: t.espaco.e3 }}>Sem o preço médio da posição inicial não dá para medir o retorno do ativo. Preencha em Editar.</Mensagem>
-        : r.sem_preco ? <Mensagem tipo="alerta" icone="info" style={{ marginBottom: t.espaco.e3 }}>Sem a cotação de agora não dá para medir o retorno do ativo. Tente atualizar.</Mensagem>
+        : r.sem_preco ? <Mensagem tipo="alerta" icone="info" style={{ marginBottom: t.espaco.e3 }}>Sem a cotação de agora, ou com venda sem preço/valor, não dá para medir o retorno do ativo. Confira os lançamentos ou tente atualizar.</Mensagem>
         : <><KpisRentab r={r} /><ComparaIndices fluxos={r.fluxos} valorAtual={r.valor_atual} /></>}
       <Tabela minimo={760}
         cabecas={[{ t: "Data" }, { t: "Qtd.", n: true, largura: 80 }, { t: "Preço pago", n: true }, { t: "Vale hoje", n: true }, { t: "Resultado", n: true }, { t: "% ao ano", n: true }, { t: "Na Selic", n: true }, { t: "No Ibovespa", n: true }]}

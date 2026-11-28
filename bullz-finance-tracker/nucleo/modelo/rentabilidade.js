@@ -279,14 +279,14 @@
       } else {
         // venda: consome os lotes mais antigos (PEPS)
         let falta = -e.q;
-        fluxos.push({ data: e.data, valor: falta * e.preco, ...(e.interno ? { interno: true } : {}) });
+        if (e.preco != null) fluxos.push({ data: e.data, valor: falta * e.preco, ...(e.interno ? { interno: true } : {}) });
         for (const l of abertos) {
           if (falta <= 1e-12) break;
           const usa = Math.min(l.q_rest, falta);
           if (usa <= 0) continue;
           l.q_rest -= usa; falta -= usa;
           realizados.push({ data_compra: l.data, data_venda: e.data, q: usa, preco_compra: l.preco, preco_venda: e.preco,
-            ganho: l.preco != null ? usa * (e.preco - l.preco) : null, pct: l.preco ? (e.preco / l.preco - 1) * 100 : null });
+            ganho: l.preco != null && e.preco != null ? usa * (e.preco - l.preco) : null, pct: l.preco && e.preco != null ? (e.preco / l.preco - 1) * 100 : null });
         }
       }
     }
@@ -299,9 +299,9 @@
     });
     const q = lotes.reduce((s, l) => s + l.quantidade, 0);
     // sem o custo de alguma compra (mesmo já vendida) não há como medir o
-    // retorno do ativo inteiro; sem o preço de agora, também não
+    // retorno do ativo inteiro; sem o preço de agora ou o de uma venda, também não
     const semCusto = ev.some((e) => e.q > 0 && e.preco == null);
-    const semPreco = preco == null && q > 1e-12;
+    const semPreco = (preco == null && q > 1e-12) || ev.some((e) => e.q < 0 && e.preco == null);
     const valor = preco != null ? q * preco : 0;
     const r = semCusto || semPreco ? { aplicado: null, valor_atual: valor, ganho: null, periodo_pct: null, xirr: null, desde: ev[0] && ev[0].data, dias: null }
       : resumoFluxos(fluxos, valor, hoje);

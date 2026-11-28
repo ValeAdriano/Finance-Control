@@ -138,3 +138,34 @@ test("spot zerado em ativo com histórico: sai da série, não vira -100%", () =
   perto(FC.rentab.twr(p), 0);
   assert.equal(p.at(-1).incompleto, true);
 });
+
+// compra de R$ 500 e venda total sem preço nem valor informados
+const vendaSemPreco = () => ({
+  ativos: [{ ticker: "PETR4", classe: "acao" }],
+  aportes: [
+    { id: "a1", tipo: "ativo", ticker: "PETR4", data: dia(-40), quantidade: 50, preco: 10, valor: 500 },
+    { id: "v1", tipo: "ativo", ticker: "PETR4", data: dia(-10), quantidade: -50, preco: null, valor: 0 },
+  ],
+  rendaFixa: [], agro: { movs: [], custos: [] },
+});
+
+test("venda sem preço não vale zero: sem ganho de -500, ativo excluído como sem_preco", () => {
+  const base = vendaSemPreco();
+  const dados = { ativos: [{ ticker: "PETR4", classe: "acao", preco: 10, item: base.ativos[0] }], agro: { valorRebanho: 0 } };
+  const r = FC.rentab.carteira(dados, base, null);
+  const a = r.ativos[0];
+  assert.deepEqual([...a.realizados.map((x) => x.ganho)], [null]);
+  assert.equal(a.sem_preco, true);
+  assert.equal(a.aplicado, null);
+  assert.equal(a.ganho, null);
+  assert.deepEqual([...r.sem_preco], ["PETR4"]);
+  assert.equal(r.total, null);
+});
+
+test("venda sem preço não vira queda no TWR", () => {
+  const prefs = { agro: FC.PADRAO_AGRO, proventos: FC.PADRAO_PROVENTOS };
+  const mercado = { historicos: { PETR4: { precos: [[dia(-40), 10]] } } };
+  const p = FC.rentab.serieDiaria(vendaSemPreco(), mercado, null, prefs, 0, []).pontos;
+  perto(twrRv(p), 0);
+  perto(FC.rentab.twr(p), 0);
+});
