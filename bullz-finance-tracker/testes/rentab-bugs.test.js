@@ -93,3 +93,48 @@ test("transferência entre potes não rende", () => {
   perto(p.at(-1).valor, 1500);
   perto(p.at(-1).fluxo, 1500);
 });
+
+// PETR4 com preço + compra de R$ 1.000 em XPTO3, sem histórico nem spot
+function serieSemPreco(precoPetr) {
+  const base = {
+    ativos: [{ ticker: "PETR4", classe: "acao" }, { ticker: "XPTO3", classe: "acao" }],
+    aportes: [
+      { id: "a1", tipo: "ativo", ticker: "PETR4", data: dia(-40), quantidade: 100, preco: 10, valor: 1000 },
+      { id: "a2", tipo: "ativo", ticker: "XPTO3", data: dia(-20), quantidade: 100, preco: 10, valor: 1000 },
+    ],
+    rendaFixa: [], agro: { movs: [], custos: [] },
+  };
+  const prefs = { agro: FC.PADRAO_AGRO, proventos: FC.PADRAO_PROVENTOS };
+  const mercado = { historicos: { PETR4: { precos: [[dia(-40), 10], [dia(-10), precoPetr]] } } };
+  // o patrimônio do topo não tem como somar o ativo sem preço
+  return FC.rentab.serieDiaria(base, mercado, null, prefs, 100 * precoPetr, []).pontos;
+}
+
+test("ativo sem preço não derruba o TWR e marca a série como incompleta", () => {
+  const p = serieSemPreco(10);
+  perto(twrRv(p), 0);
+  perto(FC.rentab.twr(p), 0);
+  assert.equal(p.at(-1).incompleto, true);
+});
+
+test("com um ativo sem preço, os outros continuam rendendo certo", () => {
+  const p = serieSemPreco(11);
+  perto(twrRv(p), 10);
+  perto(FC.rentab.twr(p), 10);
+  assert.equal(p.at(-1).incompleto, true);
+});
+
+test("spot zerado em ativo com histórico: sai da série, não vira -100%", () => {
+  const base = {
+    ativos: [{ ticker: "PETR4", classe: "acao" }],
+    aportes: [{ id: "a1", tipo: "ativo", ticker: "PETR4", data: dia(-40), quantidade: 100, preco: 10, valor: 1000 }],
+    rendaFixa: [], agro: { movs: [], custos: [] },
+  };
+  const prefs = { agro: FC.PADRAO_AGRO, proventos: FC.PADRAO_PROVENTOS };
+  const mercado = { historicos: { PETR4: { precos: [[dia(-40), 10]] } }, spot: { PETR4: { preco: 0 } } };
+  // o topo exclui a cotação quebrada
+  const p = FC.rentab.serieDiaria(base, mercado, null, prefs, 0, []).pontos;
+  perto(twrRv(p), 0);
+  perto(FC.rentab.twr(p), 0);
+  assert.equal(p.at(-1).incompleto, true);
+});

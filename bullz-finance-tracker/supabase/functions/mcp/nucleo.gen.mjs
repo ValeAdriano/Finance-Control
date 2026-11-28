@@ -3798,12 +3798,18 @@ FC.config = {
 
     // preço de um ativo num dia: o fechamento daquele dia (ou o anterior);
     // antes do começo da série, o primeiro preço conhecido; sem série, o de agora
+    // (spot ou, como no patrimônio do topo, a cotação do universo)
     const precoDia = (t, d) => {
+      if (spot[t] && spot[t].preco <= 0 && typeof spot[t].preco === "number") return null; // cotação quebrada, como no topo
       const h = hist[t];
       if (h && !h.erro && h.precos && h.precos.length) return FC.carteira.precoEm(h.precos, d) ?? h.precos[0][1];
       const s = spot[t];
-      return s && FC.ok(s.preco) ? s.preco : null;
+      if (s && s.preco > 0) return s.preco;
+      const u = (mercado && mercado.universo) || {}, f = (u.acoes || {})[t] || (u.fiis || {})[t];
+      return f && f.cotacao > 0 ? f.cotacao : null;
     };
+    // ativo sem preço nenhum sai da série inteiro: valor, fluxo e proventos
+    const semPreco = new Set(eventos.map((e) => e.ticker).filter((t) => precoDia(t, hoje) == null));
     // rebanho: cada cabeça vale, em cada dia, uma reta entre os dois preços
     // reais que se conhecem dela — o que custou ao entrar e o que rendeu ao
     // sair (ou, se ainda está no pasto, o valor de hoje pela arroba).
@@ -3823,6 +3829,7 @@ FC.config = {
     // compras anteriores — usá-lo aqui criaria um ganho ou perda que não
     // aconteceu dentro do gráfico)
     for (const e of eventos) {
+      if (semPreco.has(e.ticker)) continue;
       const p = e.id === "inicial" ? precoDia(e.ticker, e.data) ?? e.preco : e.preco ?? precoDia(e.ticker, e.data);
       if (p != null) fluxos.push([e.data, e.q * p, 0, "rv"]);
     }
@@ -3835,12 +3842,16 @@ FC.config = {
     if (cxProv && !cxProv.ativo) cxProv = null;
     const noCaixa = new Set(cxProv ? cxProv.entradas.filter((e) => e.fluxo).map((e) => e.origem) : []);
     for (const p of pagamentos || []) {
-      if (!(p.status === "pago" && p.valor && (p.pagamento || p.data_com)) || noCaixa.has(p.origem)) continue;
+      if (!(p.status === "pago" && p.valor && (p.pagamento || p.data_com)) || noCaixa.has(p.origem) || semPreco.has(p.ticker)) continue;
       fluxos.push([p.pagamento || p.data_com, -p.valor, -p.valor, "rv"]);
     }
     if (cxProv) {
       // o provento sai da renda variável (rendimento dela) e entra no caixa
-      for (const e of cxProv.entradas) { fluxos.push([e.data, -e.valor, -e.valor, "rv"]); fluxos.push([e.data, e.valor, 0, "rf"]); }
+      // (de ativo fora da série, entra no caixa como dinheiro novo)
+      for (const e of cxProv.entradas) {
+        if (!semPreco.has(e.ticker)) fluxos.push([e.data, -e.valor, -e.valor, "rv"]);
+        fluxos.push([e.data, e.valor, 0, "rf"]);
+      }
       for (const s of cxProv.saidas) if (s.usado > 0) fluxos.push([s.data, -s.usado, 0, "rf"]);
     }
     for (const f of cxAgro.fluxos) if (f.aporte || f.saque) fluxos.push([f.data, f.aporte - f.saque, 0, "agro"]);
