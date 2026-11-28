@@ -22,7 +22,7 @@
  * Tudo sai marcado como estimativa, com a lista dos parâmetros usados. */
 (function () {
   const FC = window.FC;
-  const r2 = (v) => Math.round(v * 100) / 100;
+  const r2 = (v) => (v == null ? null : Math.round(v * 100) / 100 || 0);   // || 0: sem -0
   const mesDe = (d) => String(d).slice(0, 7);
   const seguinte = (m) => { const [a, n] = m.split("-").map(Number); return n === 12 ? `${a + 1}-01` : `${a}-${String(n + 1).padStart(2, "0")}`; };
 
@@ -77,11 +77,12 @@
         const qDT = Math.min(venda, compraDia.reduce((s, x) => s + Number(x.quantidade), 0));
         const pmDia = qDT > 0 ? compraDia.reduce((s, x) => s + Number(x.quantidade) * (FC.carteira.precoDoLancamento(x) || 0), 0) / compraDia.reduce((s, x) => s + Number(x.quantidade), 0) : 0;
         const pm = q > 0 ? custo / q : 0;
-        const pv = preco || Math.abs(Number(a.valor)) / venda;
+        const pv = preco;                       // null: venda sem preço e sem valor
+        const apurado = (qtd, pmc) => (pv == null ? { valor_venda: null, ganho: null, sem_preco: true } : { valor_venda: qtd * pv, ganho: qtd * (pv - pmc) });
         const g = GRUPO[classe[tk]] || "acoes";
-        if (qDT > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "daytrade", quantidade: qDT, valor_venda: qDT * pv, custo: qDT * pmDia, ganho: qDT * (pv - pmDia) });
+        if (qDT > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "daytrade", quantidade: qDT, custo: qDT * pmDia, ...apurado(qDT, pmDia) });
         const qc = venda - qDT;
-        if (qc > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "comum", quantidade: qc, valor_venda: qc * pv, custo: qc * pm, ganho: qc * (pv - pm), sem_custo: !(pm > 0) });
+        if (qc > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "comum", quantidade: qc, custo: qc * pm, ...apurado(qc, pm), sem_custo: !(pm > 0) });
         // a baixa sai pelo preço médio (o day trade já casou com a compra do dia)
         q -= venda; custo -= (qc * pm + qDT * pmDia);
         if (q <= 1e-12) { q = 0; custo = 0; }
@@ -149,7 +150,8 @@
           ir: { comum: r2(irComum || 0), daytrade: r2(irDT || 0), fii: r2(irFii || 0), cripto: r2(irCripto || 0) },
           prejuizo_a_compensar: { comum: r2(-prej.comum), daytrade: r2(-prej.daytrade), fii: r2(-prej.fii) },
           acumulado_para_o_mes_seguinte: { renda_variavel: r2(acumulado.renda_variavel), cripto: r2(acumulado.cripto) },
-          ...(faltou ? { motivo: "parâmetro ausente: parte do imposto não foi calculada" } : {}) });
+          ...(faltou ? { motivo: "parâmetro ausente: parte do imposto não foi calculada" } : {}),
+          ...(vs.some((v) => v.sem_preco) ? { incompleto: true, aviso: "Há venda sem preço: o total vendido do mês está subestimado e a isenção pode não valer." } : {}) });
       }
     }
     const doAno = (x) => x.mes.startsWith(String(anoN));

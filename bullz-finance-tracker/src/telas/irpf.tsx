@@ -66,6 +66,11 @@ export function csvIrpf(r: any) {
   linha("Mês", "Vendas ações", "Ganho ações", "Ações isentas", "Ganho ETF", "Ganho FII", "Base 15%", "Base 20%", "DARF 6015", "IR cripto");
   for (const m of r.meses) linha(m.mes, n2(m.vendido_acoes), n2(m.ganho_acoes), m.isento_acoes ? "sim" : "não", n2(m.ganho_etf), n2(m.ganho_fii),
     n2(m.base_comum), n2(m.base_fii), n2(m.darf_6015), n2(m.ir_cripto));
+  if (r.avisos.length) {
+    linha("");
+    linha("AVISOS");
+    for (const x of r.avisos) linha(x);
+  }
   return "﻿" + L.join("\r\n");
 }
 
@@ -142,7 +147,7 @@ function TabelaMeses({ r }: { r: any }) {
             cabecas={[{ t: "Data" }, { t: "Ativo" }, { t: "Quantidade", n: true }, { t: "Preço", n: true }, { t: "Total", n: true }, { t: "Preço médio", n: true }, { t: "Ganho", n: true }]}
             linhas={r.vendas.map((v: any) => [FC.datas.br(v.data), { v: <B>{v.ticker}</B>, leg: (FC.CLASSES || {})[v.classe] || v.classe },
               FC.fmt.qtd(v.quantidade), FC.fmt.preco(v.preco), { v: FC.fmt.brlTexto(v.total), dinheiro: true }, FC.fmt.preco(v.preco_medio),
-              { v: v.ganho == null ? "sem custo" : FC.fmt.brlTexto(v.ganho), dinheiro: true, cls: v.ganho < 0 ? "neg" : v.ganho > 0 ? "pos" : null }])} />
+              { v: v.ganho == null ? (v.preco == null ? "sem preço" : "sem custo") : FC.fmt.brlTexto(v.ganho), dinheiro: true, cls: v.ganho < 0 ? "neg" : v.ganho > 0 ? "pos" : null }])} />
         </Cartao>
       </Detalhes>
     </View>
