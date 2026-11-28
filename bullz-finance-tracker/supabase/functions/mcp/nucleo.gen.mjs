@@ -3796,6 +3796,7 @@ FC.config = {
   // "proventos" acumula só eles. "partes" separa valor e fluxo em renda
   // variável (rv: ações, FIIs, ETFs e cripto), renda fixa (rf: títulos e o
   // caixa de proventos) e agro, para medir cada uma contra a sua referência.
+  // "rv_cripto" e "rv_demais" são a divisão de rv (somam rv).
   function serieDiaria(base, mercado, ix, prefs, valorHoje, pagamentos = []) {
     const hoje = D().hoje(), hist = (mercado && mercado.historicos) || {}, spot = (mercado && mercado.spot) || {};
     // o saldo de hoje já inclui o movimento interno datado no futuro: as pernas dele entram hoje
@@ -3844,7 +3845,7 @@ FC.config = {
     for (const e of eventos) {
       if (semPreco.has(e.ticker)) continue;
       const p = e.id === "inicial" ? precoDia(e.ticker, e.data) ?? e.preco : e.preco ?? precoDia(e.ticker, e.data);
-      if (p != null) fluxos.push([e.data, e.q * p, 0, "rv"]);
+      if (p != null) fluxos.push([e.data, e.q * p, 0, "rv", e.ticker]);
     }
     for (const ls of titulos) for (const l of ls) fluxos.push([l.data, l.valor, 0, "rf"]);
     // caixa de proventos ligado: o provento que vai para ele não sai do
@@ -3856,13 +3857,13 @@ FC.config = {
     const noCaixa = new Set(cxProv ? cxProv.entradas.filter((e) => e.fluxo).map((e) => e.origem) : []);
     for (const p of pagamentos || []) {
       if (!(p.status === "pago" && p.valor && (p.pagamento || p.data_com)) || noCaixa.has(p.origem) || semPreco.has(p.ticker)) continue;
-      fluxos.push([p.pagamento || p.data_com, -p.valor, -p.valor, "rv"]);
+      fluxos.push([p.pagamento || p.data_com, -p.valor, -p.valor, "rv", p.ticker]);
     }
     if (cxProv) {
       // o provento sai da renda variável (rendimento dela) e entra no caixa
       // (de ativo fora da série, entra no caixa como dinheiro novo)
       for (const e of cxProv.entradas) {
-        if (!semPreco.has(e.ticker)) fluxos.push([e.data, -e.valor, -e.valor, "rv"]);
+        if (!semPreco.has(e.ticker)) fluxos.push([e.data, -e.valor, -e.valor, "rv", e.ticker]);
         fluxos.push([e.data, e.valor, 0, "rf"]);
       }
       for (const s of cxProv.saidas) if (s.usado > 0) fluxos.push([s.data, -s.usado, 0, "rf"]);
@@ -3873,35 +3874,45 @@ FC.config = {
     if (FC.potes && base.potes && base.potes.length) for (const m of base.potesMovs || []) fluxos.push([m.data > hoje ? hoje : m.data, Number(m.valor) || 0, 0, "pote"]);
     fluxos.sort((a, b) => a[0].localeCompare(b[0]));
 
+    const cripto = new Set(base.ativos.filter((a) => a.classe === "cripto").map((a) => a.ticker));
     const pontos = [];
     const pos = {};
-    let ie = 0, ifl = 0, acum = 0, prov = 0;
+    let ie = 0, ifl = 0, acum = 0, prov = 0, flCripto = 0;
     const flParte = { rv: 0, rf: 0, agro: 0, pote: 0 };
     const evs = eventos.slice().sort((a, b) => a.data.localeCompare(b.data));
     for (let d = inicio; d <= hoje; d = D().soma(d, 1)) {
       while (ie < evs.length && evs[ie].data <= d) { pos[evs[ie].ticker] = (pos[evs[ie].ticker] || 0) + evs[ie].q; ie++; }
       while (ifl < fluxos.length && fluxos[ifl][0] <= d) {
         const f = fluxos[ifl];
-        acum += f[1]; if (f[2]) prov -= f[2]; if (f[3]) flParte[f[3]] += f[1]; ifl++;
+        acum += f[1]; if (f[2]) prov -= f[2]; if (f[3]) flParte[f[3]] += f[1]; if (cripto.has(f[4])) flCripto += f[1]; ifl++;
       }
-      let rv = 0, rf = 0, faltou = false;
+      let rv = 0, vCripto = 0, rf = 0, faltou = false;
       for (const [t, q] of Object.entries(pos)) {
         if (q <= 1e-12) continue;
         const p = precoDia(t, d);
         if (p == null) { faltou = true; continue; }
         rv += q * p;
+        if (cripto.has(t)) vCripto += q * p;
       }
       for (const ls of titulos) rf += valorTituloEm(ls, ix, d);
       if (cxProv) rf += cxProv.saldoEm(d);
       const ag = valorAgro(d);
       pontos.push({ data: d, valor: rv + rf + ag + flParte.pote, fluxo: acum, proventos: prov, incompleto: faltou,
-        partes: { rv: { valor: rv, fluxo: flParte.rv }, rf: { valor: rf, fluxo: flParte.rf }, agro: { valor: ag, fluxo: flParte.agro } } });
+        partes: { rv: { valor: rv, fluxo: flParte.rv }, rf: { valor: rf, fluxo: flParte.rf }, agro: { valor: ag, fluxo: flParte.agro },
+          rv_cripto: { valor: vCripto, fluxo: flCripto }, rv_demais: { valor: rv - vCripto, fluxo: flParte.rv - flCripto } } });
     }
     // o ponto de hoje usa os preços de agora, igual ao patrimônio do topo
     // (a diferença é de cotação: vai para a renda variável)
     if (valorHoje != null && pontos.length) {
       const u = pontos.at(-1);
-      u.partes.rv.valor = Math.max(0, u.partes.rv.valor + valorHoje - u.valor);
+      const { rv, rv_cripto: c, rv_demais: dm } = u.partes;
+      const dif = valorHoje - u.valor;
+      // a cripto leva o que o preço de agora dela explica; o resto é dos demais (se houver)
+      let doSpot = 0;
+      for (const t of cripto) if (pos[t] > 1e-12 && spot[t] && spot[t].preco > 0) doSpot += pos[t] * (spot[t].preco - precoDia(t, hoje));
+      rv.valor = Math.max(0, rv.valor + dif);
+      c.valor = dm.valor > 1e-9 ? Math.min(rv.valor, Math.max(0, c.valor + doSpot)) : c.valor > 1e-9 ? rv.valor : 0;
+      dm.valor = rv.valor - c.valor;
       u.valor = valorHoje;
     }
     return { pontos, inicio, ciclos };

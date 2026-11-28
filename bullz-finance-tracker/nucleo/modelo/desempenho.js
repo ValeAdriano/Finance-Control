@@ -11,8 +11,9 @@
  * bem acima tende a 100, bem abaixo tende a 0. A nota geral é a média das
  * partes ponderada pelo valor médio de cada uma no período.
  *
- * FC.desempenho.calcula({ pontos, ciclos, ix, ibov, periodo, hoje }) —
- * `pontos` e `ciclos` vêm de FC.rentab.serieDiaria. */
+ * FC.desempenho.calcula({ pontos, ciclos, ix, ibov, periodo, hoje, partes }) —
+ * `pontos` e `ciclos` vêm de FC.rentab.serieDiaria; `partes` (padrão: PARTES)
+ * escolhe o que entra na nota. */
 (function () {
   const FC = (window.FC = window.FC || {});
   const D = () => FC.datas;
@@ -97,7 +98,7 @@
       nota: notaPond / venda, valor_medio: venda, vendas: vendidos.length, cabecas };
   }
 
-  function calcula({ pontos, ciclos = [], ix, ibov, periodo = "mes", hoje = D().hoje() }) {
+  function calcula({ pontos, ciclos = [], ix, ibov, periodo = "mes", hoje = D().hoje(), partes: escolhidas = PARTES }) {
     if (!pontos || pontos.length < 2) return vazio(periodo, null, hoje, "sem histórico");
     let de, ate = hoje;
     if (periodo === "dia") {
@@ -110,7 +111,7 @@
     const dias = Math.max(1, D().dias(trecho[0].data, trecho.at(-1).data));
 
     // por parte, de uma vez: o retorno encadeado dia a dia (TWR) e o valor médio
-    const acc = PARTES.filter((p) => !p.porVendas).map((p) => ({ ...p, f: 1, soma: 0, n: 0 }));
+    const acc = escolhidas.filter((p) => !p.porVendas).map((p) => ({ ...p, f: 1, soma: 0, n: 0 }));
     const notaGeral = (ate) => {
       let somaPeso = 0, somaNota = 0;
       const partes = [];
@@ -123,7 +124,7 @@
         somaPeso += peso; somaNota += peso * nt;
         partes.push({ chave: a.chave, nome: a.nome, ref: a.ref, nome_ref: a.nome_ref, retorno: r, retorno_ref: rr, nota: nt, valor_medio: peso });
       }
-      const agro = parteAgro(ciclos, trecho[0].data, ate, ix);
+      const agro = escolhidas.some((p) => p.porVendas) ? parteAgro(ciclos, trecho[0].data, ate, ix) : null;
       if (agro) { somaPeso += agro.valor_medio; somaNota += agro.valor_medio * agro.nota; partes.push(agro); }
       if (!somaPeso) return null;
       for (const p of partes) p.peso = p.valor_medio / somaPeso;
