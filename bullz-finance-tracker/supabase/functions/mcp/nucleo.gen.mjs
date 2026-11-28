@@ -3785,6 +3785,9 @@ FC.config = {
   // caixa de proventos) e agro, para medir cada uma contra a sua referência.
   function serieDiaria(base, mercado, ix, prefs, valorHoje, pagamentos = []) {
     const hoje = D().hoje(), hist = (mercado && mercado.historicos) || {}, spot = (mercado && mercado.spot) || {};
+    // o saldo de hoje já inclui o movimento interno datado no futuro: as pernas dele entram hoje
+    const ateHoje = (x) => (x.movimento_interno_id && x.data > hoje ? { ...x, data: hoje } : x);
+    base = { ...base, aportes: base.aportes.map(ateHoje), agro: { ...base.agro, movs: (base.agro.movs || []).map(ateHoje) } };
     const eventos = [];       // {data, ticker, q, custo}
     for (const a of base.ativos) for (const e of eventosDoAtivo(a, base.aportes)) eventos.push({ ...e, ticker: a.ticker });
     const titulos = base.rendaFixa.map((t) => lotesDoTitulo(t, base.aportes));
@@ -3841,12 +3844,15 @@ FC.config = {
       for (const s of cxProv.saidas) if (s.usado > 0) fluxos.push([s.data, -s.usado, 0, "rf"]);
     }
     for (const f of cxAgro.fluxos) if (f.aporte || f.saque) fluxos.push([f.data, f.aporte - f.saque, 0, "agro"]);
+    // saldo dos potes fora de títulos: está no patrimônio, mas não rende nem é
+    // de nenhuma parte; todo movimento é fluxo (o interno compensa o da venda)
+    if (FC.potes && base.potes && base.potes.length) for (const m of base.potesMovs || []) fluxos.push([m.data > hoje ? hoje : m.data, Number(m.valor) || 0, 0, "pote"]);
     fluxos.sort((a, b) => a[0].localeCompare(b[0]));
 
     const pontos = [];
     const pos = {};
     let ie = 0, ifl = 0, acum = 0, prov = 0;
-    const flParte = { rv: 0, rf: 0, agro: 0 };
+    const flParte = { rv: 0, rf: 0, agro: 0, pote: 0 };
     const evs = eventos.slice().sort((a, b) => a.data.localeCompare(b.data));
     for (let d = inicio; d <= hoje; d = D().soma(d, 1)) {
       while (ie < evs.length && evs[ie].data <= d) { pos[evs[ie].ticker] = (pos[evs[ie].ticker] || 0) + evs[ie].q; ie++; }
@@ -3864,7 +3870,7 @@ FC.config = {
       for (const ls of titulos) rf += valorTituloEm(ls, ix, d);
       if (cxProv) rf += cxProv.saldoEm(d);
       const ag = valorAgro(d);
-      pontos.push({ data: d, valor: rv + rf + ag, fluxo: acum, proventos: prov, incompleto: faltou,
+      pontos.push({ data: d, valor: rv + rf + ag + flParte.pote, fluxo: acum, proventos: prov, incompleto: faltou,
         partes: { rv: { valor: rv, fluxo: flParte.rv }, rf: { valor: rf, fluxo: flParte.rf }, agro: { valor: ag, fluxo: flParte.agro } } });
     }
     // o ponto de hoje usa os preços de agora, igual ao patrimônio do topo
