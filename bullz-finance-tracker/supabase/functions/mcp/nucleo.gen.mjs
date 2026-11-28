@@ -3952,7 +3952,82 @@ FC.config = {
     return out;
   }
 
-  FC.rentab = { dietzDetalhe, crescimentoIndice, comparaIndices, preparaIndices, xirr, dietz, anualiza, avaliaTitulo, avaliaAtivo, carteira, serieDiaria, twr,
+  // ---------------------------------------------------------------- insights e ordenação
+  // só fatos sobre o escopo, nunca recomendação; no máximo MAX_INSIGHTS, por prioridade
+  const MAX_INSIGHTS = 3, DIAS_MINIMOS = 30, EMPATE_PP = 0.5, FATIA_RESULTADO = 0.5, FATIA_CONCENTRACAO = 0.25, MIN_ATIVOS = 3;
+
+  function insights(rentab, escopo, refs) {
+    const doEscopo = (a) => escopo === "geral" || (escopo === "cripto") === (a.classe === "cripto");
+    const s = escopo === "geral" ? rentab.total : rentab.escopos[escopo];
+    const todos = [...rentab.ativos, ...rentab.titulos].filter(doEscopo);
+    const itens = todos.filter((a) => a.ganho != null);
+    const nome = (a) => a.ticker || a.nome;
+    const pct = (v) => FC.fmt.num(Math.abs(v) < 0.05 ? 0 : v, 1) + "%";
+    const sujeito = { geral: "a carteira", demais: "o grupo Demais", cripto: "a cripto" }[escopo];
+    const curto = !!s && s.dias < DIAS_MINIMOS;
+    const out = [];
+    const diz = (tipo, texto) => out.push({ tipo, texto });
+
+    const semCusto = todos.filter((a) => a.sem_custo).map(nome);
+    const semPreco = todos.filter((a) => a.sem_preco && !a.sem_custo).map(nome);
+    const fora = semCusto.length + semPreco.length;
+    if (fora) {
+      const motivos = [semCusto.length && `sem preço médio (${semCusto.join(", ")})`, semPreco.length && `sem preço (${semPreco.join(", ")})`];
+      diz("incompleto", `${fora} ${fora > 1 ? "ativos estão" : "ativo está"} fora da conta: ${motivos.filter(Boolean).join("; ")}.`);
+    }
+
+    if (curto) diz("curto", "Ainda há poucos dias para comparar.");
+    else if (s && s.periodo_pct != null) {
+      const btc = escopo === "cripto" && refs.btc ? refs.btc(s.desde) : null;
+      const ref = btc != null ? btc : refs.cdi(s.desde), rotulo = btc != null ? "o Bitcoin" : "o CDI";
+      if (ref != null) {
+        const meu = `${sujeito[0].toUpperCase()}${sujeito.slice(1)} rendeu ${pct(s.periodo_pct)}`;
+        diz("referencia", Math.abs(s.periodo_pct - ref) < EMPATE_PP
+          ? `${meu} no período e andou junto com ${rotulo} (${pct(ref)}).`
+          : `${meu} e ${rotulo} ${pct(ref)} no período.`);
+      }
+    }
+
+    if (s && itens.length >= MIN_ATIVOS) {
+      const sinal = itens.reduce((t, a) => t + a.ganho, 0) < 0 ? -1 : 1;
+      const lado = itens.filter((a) => a.ganho * sinal > 0);
+      const soma = lado.reduce((t, a) => t + a.ganho * sinal, 0);
+      const maior = lado.sort((a, b) => (b.ganho - a.ganho) * sinal)[0];
+      const fatia = maior ? (maior.ganho * sinal) / soma : 0;
+      // agro, potes e caixa não são itens: se viram o sinal do total, a frase seria falsa
+      if (fatia >= FATIA_RESULTADO && s.ganho * sinal > 0) diz("resultado", `${nome(maior)} respondeu por ${FC.fmt.num(fatia * 100, 0)}% ${sinal > 0 ? "dos ganhos" : "das perdas"} entre ativos e títulos.`);
+    }
+
+    const comValor = itens.filter((a) => a.valor_atual > 0);
+    if (s && s.valor_atual > 0 && comValor.length >= MIN_ATIVOS) {
+      const maior = comValor.reduce((m, a) => (a.valor_atual > m.valor_atual ? a : m));
+      const fatia = maior.valor_atual / s.valor_atual;
+      if (fatia >= FATIA_CONCENTRACAO) diz("concentracao", `${nome(maior)} é ${FC.fmt.num(fatia * 100, 0)}% do que você tem ${{ geral: "na carteira", demais: "em Demais", cripto: "em cripto" }[escopo]}.`);
+    }
+
+    if (!curto) {
+      const comparaveis = itens.filter((a) => a.dias >= DIAS_MINIMOS && a.periodo_pct != null)
+        .map((a) => ({ meu: a.periodo_pct, cdi: refs.cdi(a.desde) })).filter((x) => x.cdi != null);
+      const abaixo = comparaveis.filter((x) => x.meu < x.cdi).length;
+      if (comparaveis.length >= MIN_ATIVOS && abaixo) diz("cdi", `${abaixo} de ${comparaveis.length} ativos ${abaixo > 1 ? "renderam" : "rendeu"} menos que o CDI desde a compra.`);
+    }
+
+    if (!out.length) diz("nada", "Nada fora do comum neste período.");
+    return out.slice(0, MAX_INSIGHTS);
+  }
+
+  // ausentes sempre no fim, nas duas direções (sem cotação o valor_atual vem 0)
+  function ordenaAtivos(lista, chave, direcao) {
+    const valor = (a) => (chave === "nome" ? a.ticker || a.nome : chave === "valor_atual" && a.sem_preco && !a.valor_atual ? null : a[chave]);
+    const sinal = direcao === "desc" ? -1 : 1;
+    return [...lista].sort((a, b) => {
+      const x = valor(a), y = valor(b);
+      if (x == null || y == null) return (x == null) - (y == null);
+      return sinal * (chave === "nome" ? x.localeCompare(y, "pt-BR") : x - y);
+    });
+  }
+
+  FC.rentab = { insights, ordenaAtivos, dietzDetalhe, crescimentoIndice, comparaIndices, preparaIndices, xirr, dietz, anualiza, avaliaTitulo, avaliaAtivo, carteira, serieDiaria, twr,
     lotesDoTitulo, valorTituloEm, rotuloTaxa, PADRAO_TAXA, ciclosDoRebanho };
 })();
 
