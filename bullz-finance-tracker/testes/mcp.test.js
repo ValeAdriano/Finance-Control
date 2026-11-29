@@ -416,3 +416,13 @@ test("MCP · resumo_patrimonio: bolsa e cripto fecham (resultado = valor − cus
   assert.ok(Math.abs(b.resultado - (b.valor - b.custo)) <= 0.02, JSON.stringify(b));
   assert.ok(b.valor_total >= b.valor);
 });
+
+test("MCP · apurar_ir sem relatório estima a venda de cripto sem preço e avisa", async () => {
+  const db = baseDemo();
+  db.aportes.push({ id: 9001, tipo: "ativo", ticker: "BTC", data: dia(-10), quantidade: -0.001, preco: null, valor: 0, observacao: "", origem: null });
+  const { chama } = await requisicao({ db });
+  const r = await chama("apurar_ir", { ano: Number(dia(-10).slice(0, 4)) });
+  const mes = r.meses.find((m) => m.mes === dia(-10).slice(0, 7));
+  assert.match(mes.aviso_cotacao, /estimado pela cotação/);
+  assert.ok(mes.vendas.some((v) => v.ticker === "BTC" && v.estimado && v.valor_venda > 0));
+});

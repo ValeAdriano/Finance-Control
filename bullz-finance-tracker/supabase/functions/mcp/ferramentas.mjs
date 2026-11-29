@@ -594,12 +594,12 @@ export function ferramentas(z) {
       entrada: () => ({ ano: z.number().int().min(2000).max(2100).optional().describe("padrão: o ano atual"), relatorio: z.boolean().default(false) }),
       async executa(ctx, a) {
         const { FC } = ctx;
-        const e = await carrega(ctx, { comMercado: !!a.relatorio, comProventos: !!a.relatorio });
+        const e = await carrega(ctx, { comMercado: true, comProventos: !!a.relatorio });
         const ano = a.ano || Number(FC.datas.hoje().slice(0, 4));
         const tem = FC.db.temTabela("parametros_fiscais");
         if (a.relatorio) return enxuga(FC.ir.relatorio(e, ano, { temTabela: tem }), 200);
         const rv = FC.ir.apura(e.base, { ano, temTabela: tem });
-        return enxuga({ ...rv, rural: FC.ir.rural(e.base, e.prefs, ano),
+        return enxuga({ ...rv, ...avisoMercado(e), rural: FC.ir.rural(e.base, e.prefs, ano),
           como_ler: "Estimativa pelo preço médio. Confira com as notas e o informe da corretora antes de pagar ou declarar." }, 200);
       },
     },

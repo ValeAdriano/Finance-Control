@@ -191,7 +191,7 @@
     for (const a of aportes) {
       if (a.tipo !== "ativo" || a.ticker !== item.ticker || !a.data) continue;
       // na venda o preço pode sair do valor; sem os dois fica null (não é zero)
-      ev.push({ data: a.data, q: num(a.quantidade), preco: FC.carteira.precoDoLancamento(a) });
+      ev.push({ data: a.data, q: num(a.quantidade), ...FC.carteira.precoPreenchido(a, item.classe) });
     }
     return ev.sort((a, b) => a.data.localeCompare(b.data) || (a.q < 0) - (b.q < 0));
   }
@@ -367,7 +367,7 @@
       percorre(eventosDoAtivo(a, aportes), fim, (e, q, pm, completo) => {
         if (String(e.data).slice(0, 4) !== String(ano)) return;
         const total = e.preco == null ? null : q * e.preco;
-        vendas.push({ data: e.data, mes: e.data.slice(0, 7), ticker: a.ticker, classe: a.classe, quantidade: q, preco: e.preco,
+        vendas.push({ ...(e.estimado ? { estimado: true } : {}), data: e.data, mes: e.data.slice(0, 7), ticker: a.ticker, classe: a.classe, quantidade: q, preco: e.preco,
           total, preco_medio: pm, custo: pm != null ? q * pm : null, ganho: total != null && pm != null && completo ? total - q * pm : null });
       });
     }
@@ -402,6 +402,7 @@
         base_comum: tribComum, base_fii: tribFii, prejuizo_comum: prejComum, prejuizo_fii: prejFii,
         darf_6015: darf, ir_cripto: tribCripto * 0.15, sem_custo: vs.some((v) => v.ganho == null) });
       if (vs.some((v) => v.total == null)) avisos.push(`Há venda sem preço em ${mes.slice(5)}/${ano}: o total vendido do mês está subestimado e a isenção pode não valer.`);
+      if (vs.some((v) => v.estimado)) avisos.push(`Venda de cripto sem preço em ${mes.slice(5)}/${ano}: valor estimado pela cotação do dia.`);
     }
     const ganhoExterior = vendas.filter((v) => v.classe === "acao_us" || v.classe === "etf_us").reduce((s, v) => s + num(v.ganho), 0);
 

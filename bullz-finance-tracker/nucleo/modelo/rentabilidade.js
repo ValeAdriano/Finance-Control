@@ -263,7 +263,7 @@
     }
     for (const a of aportes) {
       if (a.tipo !== "ativo" || a.ticker !== item.ticker || !a.data) continue;
-      ev.push({ id: a.id, origem: a.quantidade < 0 ? "venda" : "compra", data: a.data, q: Number(a.quantidade), preco: FC.carteira.precoDoLancamento(a),
+      ev.push({ id: a.id, origem: a.quantidade < 0 ? "venda" : "compra", data: a.data, q: Number(a.quantidade), preco: FC.carteira.precoPreenchido(a, item.classe).preco,
         interno: !!a.movimento_interno_id });
     }
     return ev.sort((a, b) => a.data.localeCompare(b.data) || (a.q < 0) - (b.q < 0));

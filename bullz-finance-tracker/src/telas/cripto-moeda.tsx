@@ -224,11 +224,11 @@ export default function CriptoMoeda() {
             <Kpis>
               <Kpi rotulo="Quantidade" valor={`${FC.fmt.qtd(posicao.posicao.quantidade)} ${m.simbolo}`} pequeno />
               <Kpi rotulo="Vale hoje" valor={FC.fmt.brlTexto(posicao.posicao.atual)} dinheiro pequeno />
-              {FC.ok(posicao.posicao.custo) && posicao.posicao.custo > 0 ? (
+              {FC.ok(posicao.posicao.custo) && posicao.posicao.custo >= 0 ? (
                 <Kpi rotulo="Resultado" pequeno valor={<View style={{ flexDirection: "row", gap: 8, alignItems: "baseline" }}>
                   <Rs cls={posicao.posicao.atual >= posicao.posicao.custo ? "pos" : "neg"} style={{ fontSize: 19, fontWeight: "600" }}>
                     {FC.fmt.brlTexto(posicao.posicao.atual - posicao.posicao.custo)}</Rs>
-                  <Var v={(posicao.posicao.atual / posicao.posicao.custo - 1) * 100} />
+                  {posicao.posicao.custo > 0 ? <Var v={(posicao.posicao.atual / posicao.posicao.custo - 1) * 100} /> : null}
                 </View>} />
               ) : null}
             </Kpis>

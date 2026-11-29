@@ -3545,7 +3545,7 @@ FC.config = {
     }
     for (const a of aportes) {
       if (a.tipo !== "ativo" || a.ticker !== item.ticker || !a.data) continue;
-      ev.push({ id: a.id, origem: a.quantidade < 0 ? "venda" : "compra", data: a.data, q: Number(a.quantidade), preco: FC.carteira.precoDoLancamento(a),
+      ev.push({ id: a.id, origem: a.quantidade < 0 ? "venda" : "compra", data: a.data, q: Number(a.quantidade), preco: FC.carteira.precoPreenchido(a, item.classe).preco,
         interno: !!a.movimento_interno_id });
     }
     return ev.sort((a, b) => a.data.localeCompare(b.data) || (a.q < 0) - (b.q < 0));
@@ -4058,6 +4058,18 @@ FC.config = {
     return null;
   }
 
+  // venda de cripto sem preço nem valor (gasta num Pix) sai pelo fechamento do
+  // dia, só no cálculo; sem histórico até a data, segue sem preço
+  function precoPreenchido(a, classe) {
+    const preco = precoDoLancamento(a);
+    if (preco != null || classe !== "cripto" || !(Number(a.quantidade) < 0)) return { preco, estimado: false };
+    const h = (((FC.estado || {}).mercado || {}).historicos || {})[a.ticker];
+    // fechamento com mais de 7 dias de atraso (série interrompida) não estima venda
+    const de = FC.datas.soma(a.data, -7);
+    const dia = h && !h.erro && h.precos && h.precos.some(([d]) => d >= de && d <= a.data) ? precoEm(h.precos, a.data) : null;
+    return dia > 0 ? { preco: dia, estimado: true } : { preco: null, estimado: false };
+  }
+
   // compras e vendas de cada ticker em ordem de data; a venda entra no
   // preço médio pelo custo das cotas que saíram, não pelo preço da venda
   function consolidadoPorTicker(aportes) {
@@ -4361,7 +4373,7 @@ FC.config = {
     return dados;
   }
 
-  FC.carteira = { monta, posicao, consolidadoPorTicker, proventosPorMes, precoEm, precoDoLancamento };
+  FC.carteira = { monta, posicao, consolidadoPorTicker, proventosPorMes, precoEm, precoDoLancamento, precoPreenchido };
 })();
 
 
@@ -7636,7 +7648,7 @@ FC.config = {
     for (const a of aportes) {
       if (a.tipo !== "ativo" || a.ticker !== item.ticker || !a.data) continue;
       // na venda o preço pode sair do valor; sem os dois fica null (não é zero)
-      ev.push({ data: a.data, q: num(a.quantidade), preco: FC.carteira.precoDoLancamento(a) });
+      ev.push({ data: a.data, q: num(a.quantidade), ...FC.carteira.precoPreenchido(a, item.classe) });
     }
     return ev.sort((a, b) => a.data.localeCompare(b.data) || (a.q < 0) - (b.q < 0));
   }
@@ -7812,7 +7824,7 @@ FC.config = {
       percorre(eventosDoAtivo(a, aportes), fim, (e, q, pm, completo) => {
         if (String(e.data).slice(0, 4) !== String(ano)) return;
         const total = e.preco == null ? null : q * e.preco;
-        vendas.push({ data: e.data, mes: e.data.slice(0, 7), ticker: a.ticker, classe: a.classe, quantidade: q, preco: e.preco,
+        vendas.push({ ...(e.estimado ? { estimado: true } : {}), data: e.data, mes: e.data.slice(0, 7), ticker: a.ticker, classe: a.classe, quantidade: q, preco: e.preco,
           total, preco_medio: pm, custo: pm != null ? q * pm : null, ganho: total != null && pm != null && completo ? total - q * pm : null });
       });
     }
@@ -7847,6 +7859,7 @@ FC.config = {
         base_comum: tribComum, base_fii: tribFii, prejuizo_comum: prejComum, prejuizo_fii: prejFii,
         darf_6015: darf, ir_cripto: tribCripto * 0.15, sem_custo: vs.some((v) => v.ganho == null) });
       if (vs.some((v) => v.total == null)) avisos.push(`Há venda sem preço em ${mes.slice(5)}/${ano}: o total vendido do mês está subestimado e a isenção pode não valer.`);
+      if (vs.some((v) => v.estimado)) avisos.push(`Venda de cripto sem preço em ${mes.slice(5)}/${ano}: valor estimado pela cotação do dia.`);
     }
     const ganhoExterior = vendas.filter((v) => v.classe === "acao_us" || v.classe === "etf_us").reduce((s, v) => s + num(v.ganho), 0);
 
@@ -7950,7 +7963,7 @@ FC.config = {
       const ord = lista.slice().sort((a, b) => a.data.localeCompare(b.data) || (Number(a.quantidade) < 0) - (Number(b.quantidade) < 0));
       for (const a of ord) {
         const n = Number(a.quantidade) || 0;
-        const preco = FC.carteira.precoDoLancamento(a);
+        const { preco, estimado } = FC.carteira.precoPreenchido(a, classe[tk]);
         if (n > 0) { q += n; custo += n * (preco || 0); if (preco == null) pendente = true; continue; }
         const venda = -n;
         if (!(venda > 0)) continue;
@@ -7960,7 +7973,7 @@ FC.config = {
         const pmDia = qDT > 0 ? compraDia.reduce((s, x) => s + Number(x.quantidade) * (FC.carteira.precoDoLancamento(x) || 0), 0) / compraDia.reduce((s, x) => s + Number(x.quantidade), 0) : 0;
         const pm = q > 0 ? custo / q : 0;
         const pv = preco;                       // null: venda sem preço e sem valor
-        const apurado = (qtd, pmc) => (pv == null ? { valor_venda: null, ganho: null, sem_preco: true } : { valor_venda: qtd * pv, ganho: qtd * (pv - pmc) });
+        const apurado = (qtd, pmc) => (pv == null ? { valor_venda: null, ganho: null, sem_preco: true } : { valor_venda: qtd * pv, ganho: qtd * (pv - pmc), ...(estimado ? { estimado: true } : {}) });
         const g = GRUPO[classe[tk]] || "acoes";
         if (qDT > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "daytrade", quantidade: qDT, custo: qDT * pmDia, ...apurado(qDT, pmDia) });
         const qc = venda - qDT;
@@ -8033,7 +8046,8 @@ FC.config = {
           prejuizo_a_compensar: { comum: r2(-prej.comum), daytrade: r2(-prej.daytrade), fii: r2(-prej.fii) },
           acumulado_para_o_mes_seguinte: { renda_variavel: r2(acumulado.renda_variavel), cripto: r2(acumulado.cripto) },
           ...(faltou ? { motivo: "parâmetro ausente: parte do imposto não foi calculada" } : {}),
-          ...(vs.some((v) => v.sem_preco) ? { incompleto: true, aviso: "Há venda sem preço: o total vendido do mês está subestimado e a isenção pode não valer." } : {}) });
+          ...(vs.some((v) => v.sem_preco) ? { incompleto: true, aviso: "Há venda sem preço: o total vendido do mês está subestimado e a isenção pode não valer." } : {}),
+          ...(vs.some((v) => v.estimado) ? { aviso_cotacao: "Venda de cripto sem preço: valor estimado pela cotação do dia." } : {}) });
       }
     }
     const doAno = (x) => x.mes.startsWith(String(anoN));

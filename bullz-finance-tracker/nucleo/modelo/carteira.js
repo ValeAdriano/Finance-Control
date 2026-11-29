@@ -17,6 +17,18 @@
     return null;
   }
 
+  // venda de cripto sem preço nem valor (gasta num Pix) sai pelo fechamento do
+  // dia, só no cálculo; sem histórico até a data, segue sem preço
+  function precoPreenchido(a, classe) {
+    const preco = precoDoLancamento(a);
+    if (preco != null || classe !== "cripto" || !(Number(a.quantidade) < 0)) return { preco, estimado: false };
+    const h = (((FC.estado || {}).mercado || {}).historicos || {})[a.ticker];
+    // fechamento com mais de 7 dias de atraso (série interrompida) não estima venda
+    const de = FC.datas.soma(a.data, -7);
+    const dia = h && !h.erro && h.precos && h.precos.some(([d]) => d >= de && d <= a.data) ? precoEm(h.precos, a.data) : null;
+    return dia > 0 ? { preco: dia, estimado: true } : { preco: null, estimado: false };
+  }
+
   // compras e vendas de cada ticker em ordem de data; a venda entra no
   // preço médio pelo custo das cotas que saíram, não pelo preço da venda
   function consolidadoPorTicker(aportes) {
@@ -320,5 +332,5 @@
     return dados;
   }
 
-  FC.carteira = { monta, posicao, consolidadoPorTicker, proventosPorMes, precoEm, precoDoLancamento };
+  FC.carteira = { monta, posicao, consolidadoPorTicker, proventosPorMes, precoEm, precoDoLancamento, precoPreenchido };
 })();

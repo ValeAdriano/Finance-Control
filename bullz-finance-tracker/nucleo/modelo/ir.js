@@ -68,7 +68,7 @@
       const ord = lista.slice().sort((a, b) => a.data.localeCompare(b.data) || (Number(a.quantidade) < 0) - (Number(b.quantidade) < 0));
       for (const a of ord) {
         const n = Number(a.quantidade) || 0;
-        const preco = FC.carteira.precoDoLancamento(a);
+        const { preco, estimado } = FC.carteira.precoPreenchido(a, classe[tk]);
         if (n > 0) { q += n; custo += n * (preco || 0); if (preco == null) pendente = true; continue; }
         const venda = -n;
         if (!(venda > 0)) continue;
@@ -78,7 +78,7 @@
         const pmDia = qDT > 0 ? compraDia.reduce((s, x) => s + Number(x.quantidade) * (FC.carteira.precoDoLancamento(x) || 0), 0) / compraDia.reduce((s, x) => s + Number(x.quantidade), 0) : 0;
         const pm = q > 0 ? custo / q : 0;
         const pv = preco;                       // null: venda sem preço e sem valor
-        const apurado = (qtd, pmc) => (pv == null ? { valor_venda: null, ganho: null, sem_preco: true } : { valor_venda: qtd * pv, ganho: qtd * (pv - pmc) });
+        const apurado = (qtd, pmc) => (pv == null ? { valor_venda: null, ganho: null, sem_preco: true } : { valor_venda: qtd * pv, ganho: qtd * (pv - pmc), ...(estimado ? { estimado: true } : {}) });
         const g = GRUPO[classe[tk]] || "acoes";
         if (qDT > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "daytrade", quantidade: qDT, custo: qDT * pmDia, ...apurado(qDT, pmDia) });
         const qc = venda - qDT;
@@ -151,7 +151,8 @@
           prejuizo_a_compensar: { comum: r2(-prej.comum), daytrade: r2(-prej.daytrade), fii: r2(-prej.fii) },
           acumulado_para_o_mes_seguinte: { renda_variavel: r2(acumulado.renda_variavel), cripto: r2(acumulado.cripto) },
           ...(faltou ? { motivo: "parâmetro ausente: parte do imposto não foi calculada" } : {}),
-          ...(vs.some((v) => v.sem_preco) ? { incompleto: true, aviso: "Há venda sem preço: o total vendido do mês está subestimado e a isenção pode não valer." } : {}) });
+          ...(vs.some((v) => v.sem_preco) ? { incompleto: true, aviso: "Há venda sem preço: o total vendido do mês está subestimado e a isenção pode não valer." } : {}),
+          ...(vs.some((v) => v.estimado) ? { aviso_cotacao: "Venda de cripto sem preço: valor estimado pela cotação do dia." } : {}) });
       }
     }
     const doAno = (x) => x.mes.startsWith(String(anoN));
