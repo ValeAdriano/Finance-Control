@@ -14,7 +14,7 @@ import { StatusBar } from "expo-status-bar";
 import { TemaProvider, useTema } from "../src/tema";
 import { useApp, inicia } from "../src/estado/app";
 import { HostFolhas, HostTelas } from "../src/ui/folha";
-import { Casca } from "../src/casca/casca";
+import { Casca, SemConexao } from "../src/casca/casca";
 import { Roda } from "../src/ui/kit";
 import Login from "../src/telas/login";
 import { Bloqueio } from "../src/plataforma/bloqueio";
@@ -36,6 +36,8 @@ function Portao() {
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Roda /></View>
       ) : fase === "app" ? (
         avulsa ? <Slot /> : <Casca><Slot /></Casca>
+      ) : fase === "erro" ? (
+        <SemConexao />
       ) : (
         <Login />
       )}

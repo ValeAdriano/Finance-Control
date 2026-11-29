@@ -13,12 +13,13 @@ import { create } from "zustand";
 import { AppState } from "react-native";
 import FC from "../nucleo";
 
-export type Fase = "iniciando" | "login" | "mfa" | "app";
+export type Fase = "iniciando" | "login" | "mfa" | "app" | "erro";
 
 interface EstadoUI {
   versao: number;
   fase: Fase;
   avisoLogin: string | null;
+  erroConexao: string | null;
   privado: boolean;
   carregandoDados: boolean;
   carregandoMercado: boolean;
@@ -29,6 +30,7 @@ export const useApp = create<EstadoUI>(() => ({
   versao: 0,
   fase: "iniciando",
   avisoLogin: null,
+  erroConexao: null,
   privado: !!FC.local.ler("privado", false),
   carregandoDados: false,
   carregandoMercado: false,
@@ -204,6 +206,7 @@ let ultimoRegistro = 0;
 async function gravaRegistroDoDia(forcar = false) {
   const d = estado.dados;
   if (!d || !estado.mercado.universo || estado.erroMercado) return;
+  if (useApp.getState().erroConexao) return; // base veio do cache: não vira registro
   if (!forcar && Date.now() - ultimoRegistro < 15 * 60 * 1000) return;
   const r = d.resumo;
   if (!(r.patrimonio > 0)) return;
@@ -275,13 +278,25 @@ function limpaSessaoLocal() {
   FC.local.apagar("ultimo-uso");
   FC.local.apagar("ultimo-cache-base");
   FC.local.apagar("ultimo-cache-mercado");
+  FC.local.apagar("ultimo-cache-dono");
+  FC.auth.usuario = null;
   FC.local.apagar("perfil-venceu-sessao");
   FC.mercado.limpaCacheLocal();
+  useApp.setState({ erroConexao: null });
 }
+
+// só isto derruba a sessão; rede fora ou erro do servidor mantêm o cache
+const erroDeAuth = (e: any) => /^PGRST30[13]$/.test(e?.code) || /JWT expired/i.test(e?.message)
+  || e?.name === "AuthSessionMissingError" || (e?.name === "AuthApiError" && [400, 401, 403].includes(e.status));
+
+// sem rede o signOut do Supabase devolve erro e MANTÉM a sessão guardada: apaga na mão
+// (a chave é o storageKey de nucleo/supa.js)
+const apagaSessaoGuardada = () => (globalThis as any).localStorage?.removeItem("fc-sessao");
 
 FC.sair = async function () {
   if (FC.uso && FC.uso.para) FC.uso.para();
-  await FC.auth.sair();
+  try { await FC.auth.sair(); } catch (e) { console.warn(e); }
+  apagaSessaoGuardada();
   limpaSessaoLocal();
   useApp.setState({ fase: "login", avisoLogin: null, carregandoDados: false, admin: false });
 };
@@ -307,6 +322,7 @@ function expirou() {
 }
 async function encerraPorInatividade() {
   try { await FC.sb.auth.signOut(); } catch { /* já sem sessão */ }
+  apagaSessaoGuardada();
   limpaSessaoLocal();
   useApp.setState({ fase: "login", avisoLogin: AVISO_INATIVIDADE, carregandoDados: false });
 }
@@ -330,8 +346,31 @@ setInterval(() => { if (estado.base && expirou()) encerraPorInatividade(); }, 10
 export const aoEntrar: Array<() => void | Promise<void>> = [];
 
 FC.entrarNoApp = async function () {
+  if (expirou()) { await encerraPorInatividade(); return; }
   useApp.setState({ carregandoDados: true });
   estado.carregandoInicial = true;
+
+  // sessão e 2FA antes do cache: quem não pode entrar não chega a vê-lo.
+  // Exceção offline: se a conferência falha por rede, não há como saber se falta o
+  // 2FA, e o cache já visto neste aparelho é mostrado (nada é lido do banco).
+  let s: any = null, falha: any = null;
+  try {
+    s = await FC.auth.sessao();
+    if (!s) throw { name: "AuthSessionMissingError", message: "Sua sessão expirou. Entre de novo." };
+    // "Tentar de novo" e abertura sem rede chegam aqui sem ter passado pela conferência do 2FA
+    const n = await FC.auth.nivel();
+    if (n?.nextLevel === "aal2" && n.currentLevel !== "aal2") {
+      estado.carregandoInicial = false;
+      useApp.setState({ fase: "mfa", carregandoDados: false });
+      return;
+    }
+  } catch (e) { falha = e; }
+  if (falha && erroDeAuth(falha)) { vaiAoLoginPorErro(falha); return; }
+  if (s) {
+    const dono = FC.local.ler("ultimo-cache-dono", null);
+    if (dono && dono !== s.user.id) limpaSessaoLocal();
+    FC.auth.usuario = s.user;
+  }
 
   // com o cache local da última sessão, a casca abre na hora com os valores em blur
   const cacheBase = FC.local.ler("ultimo-cache-base", null);
@@ -352,8 +391,7 @@ FC.entrarNoApp = async function () {
   }
 
   try {
-    const s = await FC.auth.sessao();
-    FC.auth.usuario = s.user;
+    if (falha) throw falha;
     FC.marcaUso();
     // o painel de admin só aparece para quem o banco reconhece
     const [, adm] = await Promise.all([
@@ -362,16 +400,25 @@ FC.entrarNoApp = async function () {
     ]);
     estado.admin = adm;
     estado.adminVerificado = true;
-    if (estado.base) FC.local.gravar("ultimo-cache-base", estado.base);
+    if (estado.base) {
+      FC.local.gravar("ultimo-cache-base", estado.base);
+      FC.local.gravar("ultimo-cache-dono", s.user.id);
+    }
   } catch (e: any) {
     estado.carregandoInicial = false;
-    limpaSessaoLocal();
-    useApp.setState({ fase: "login", carregandoDados: false, avisoLogin: FC.ui.traduzErro(e.message || String(e)) });
+    if (erroDeAuth(e)) {
+      vaiAoLoginPorErro(e);
+    } else {
+      console.warn("Falha ao carregar os dados:", e);
+      FC.auth.usuario = FC.auth.usuario || { id: "" }; // telas leem campos dele (Ajustes usa u.id); sem sessão conferida fica vazio
+      useApp.setState({ fase: cacheBase && estado.dados ? "app" : "erro", carregandoDados: false,
+        erroConexao: "Não deu para atualizar seus dados. Verifique a conexão." });
+    }
     return;
   }
 
   FC.recalcula();
-  useApp.setState({ fase: "app" });
+  useApp.setState({ fase: "app", erroConexao: null });
   rerender();
 
   for (const f of aoEntrar) { try { await f(); } catch (e) { console.error(e); } }
@@ -379,18 +426,22 @@ FC.entrarNoApp = async function () {
   ligaAtualizacaoAutomatica();
 };
 
+function vaiAoLoginPorErro(e: any) {
+  estado.carregandoInicial = false;
+  limpaSessaoLocal();
+  useApp.setState({ fase: "login", carregandoDados: false, avisoLogin: FC.ui.traduzErro(e.message || String(e)) });
+}
+
 /** abertura do app: decide entre login, código de 2FA e entrar direto */
 export async function inicia() {
   // sessão guardada, mas parada há mais de 7 dias: não entra
-  if (expirou()) {
-    try { await FC.sb.auth.signOut(); } catch { /* segue */ }
-    FC.local.apagar(CHAVE_USO);
-    useApp.setState({ fase: "login", avisoLogin: AVISO_INATIVIDADE });
+  if (expirou()) { await encerraPorInatividade(); return; }
+  let s = null;
+  try { s = await FC.auth.sessao(); } catch (e) {
+    if (erroDeAuth(e)) vaiAoLoginPorErro(e); else FC.entrarNoApp();
     return;
   }
-  let s = null;
-  try { s = await FC.auth.sessao(); } catch { /* sem sessão */ }
-  if (!s) { useApp.setState({ fase: "login" }); return; }
+  if (!s) { limpaSessaoLocal(); useApp.setState({ fase: "login" }); return; }
   // com verificação em duas etapas ligada, a sessão só vale depois do código
   try {
     const n = await FC.auth.nivel();
@@ -400,7 +451,7 @@ export async function inicia() {
 }
 
 FC.sb.auth.onAuthStateChange((ev: string) => {
-  if (ev === "SIGNED_OUT" && estado.base) {
+  if (ev === "SIGNED_OUT") {
     limpaSessaoLocal();
     useApp.setState({ fase: "login" });
   }

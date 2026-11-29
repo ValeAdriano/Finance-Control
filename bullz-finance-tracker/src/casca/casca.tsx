@@ -11,7 +11,7 @@ import { useTema } from "../tema";
 import { useApp, rotasLigadas, noCelular, ROTAS, alternaPrivado, atualizaCotacoes, rotaValida, ocupado } from "../estado/app";
 import { useMedidas } from "../ui/medidas";
 import { Icone, type NomeIcone } from "../ui/icone";
-import { Botao, Item, Lista, T, Vazio, BotaoIcone, Gira } from "../ui/kit";
+import { Botao, Item, Lista, T, Vazio, BotaoIcone, Gira, Mensagem } from "../ui/kit";
 import { ui } from "../ui/folha";
 import FC from "../nucleo";
 import { vibra } from "../plataforma/vibra";
@@ -233,6 +233,38 @@ function MensagemErro({ texto }: { texto: string }) {
   );
 }
 
+// ---------------------------------------------------------------- sem conexão
+function TentarDeNovo() {
+  const carregando = useApp((s) => s.carregandoDados);
+  return <Botao variante="sec" pequeno carregando={carregando} desabilitado={carregando} onPress={() => FC.entrarNoApp()}>Tentar de novo</Botao>;
+}
+/** abertura sem rede e sem cache: não há o que mostrar além do aviso */
+export function SemConexao() {
+  const erro = useApp((s) => s.erroConexao);
+  return (
+    <View style={{ flex: 1, justifyContent: "center" }}>
+      <Vazio icone="alerta" titulo="Sem conexão" texto={erro} acao={
+        <View style={{ gap: 8, alignItems: "center" }}>
+          <TentarDeNovo />
+          <Botao variante="texto" pequeno onPress={() => FC.sair()}>Sair da conta</Botao>
+        </View>
+      } />
+    </View>
+  );
+}
+function AvisoConexao() {
+  const erro = useApp((s) => s.erroConexao);
+  if (!erro) return null;
+  return (
+    <Mensagem tipo="alerta" icone="alerta" style={{ margin: 8, alignItems: "center" }}>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        <T style={{ fontSize: 14, flexShrink: 1 }}>{erro} Mostrando o que está salvo neste aparelho.</T>
+        <TentarDeNovo />
+      </View>
+    </Mensagem>
+  );
+}
+
 // ---------------------------------------------------------------- casca
 export function Casca({ children }: { children: React.ReactNode }) {
   const t = useTema();
@@ -251,6 +283,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: t.cores.bg }}>
       <Topo />
+      <AvisoConexao />
       <View style={{ flex: 1 }}><BarreiraTela rota={id}>{children}</BarreiraTela></View>
       {celular ? <BarraAbas /> : null}
       <AvisoUso />
