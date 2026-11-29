@@ -17,7 +17,7 @@ export const capitulos: Capitulo[] = [
   { inicio: 17, titulo: "Para onde vai", legenda: "Mês a mês, em três cenários: histórico, só proventos e estresse.", rota: "/projecoes", alvo: "Mês a mês" },
   { inicio: 23, titulo: "O campo também conta", legenda: "Cada lote do gado com custo, troca e venda planejada.", rota: "/agro", alvo: "Por lote" },
   { inicio: 29, titulo: "Trocar sem bagunçar", legenda: "Potes com finalidade. Trocar um ativo por outro não vira aporte.", rota: "/potes" },
-  { inicio: 35, titulo: "Avisa na hora", legenda: "Alerta quando o preço volta ao seu preço médio, e revisões na data marcada.", rota: "/alertas" },
+  { inicio: 35, titulo: "Alertas", legenda: "Ao abrir o Bullz, veja se o preço voltou ao seu preço médio e as revisões marcadas.", rota: "/alertas" },
 ];
 
 export const duracao = 41;   // segundos (o último capítulo vai até aqui)

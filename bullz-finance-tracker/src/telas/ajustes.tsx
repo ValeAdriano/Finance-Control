@@ -611,13 +611,13 @@ export default function Ajustes() {
           <Secao titulo="Suas informações" sub="tudo isto está vinculado à sua conta" topo={false}>
             <Cartao>
               <Kpis>{contagem.map(([n, v]) => <Kpi key={n} pequeno rotulo={n} valor={FC.fmt.int(v)} />)}</Kpis>
-              <T v="p" style={{ marginTop: t.espaco.e3 }}>Conta <Codigo>{u.id.slice(0, 8)}…</Codigo>. Cada linha guarda esta conta, e nenhuma outra conta consegue ler. Para levar tudo para um arquivo, use <B>Baixar backup</B> logo abaixo.</T>
+              <T v="p" style={{ marginTop: t.espaco.e3 }}>Conta <Codigo>{u.id.slice(0, 8)}…</Codigo>. Cada linha guarda esta conta, e nenhuma outra conta consegue ler. Para guardar uma cópia em arquivo, use <B>Baixar backup</B> logo abaixo.</T>
             </Cartao>
           </Secao>
           <Secao titulo="Seus dados e backup" sub="guarde ou transfira seus dados com segurança">
             <Lista>
               <Item chevron onPress={exportar} esquerda={<Icone nome="exportar" tam={22} cor={t.cores.acento} />} titulo="Baixar backup"
-                detalhe="tudo em um arquivo JSON: carteira, aportes, agro, ganhos e preferências" detalheLinhas={2} />
+                detalhe="JSON com carteira, renda fixa, aportes, agro, ganhos e preferências. O perfil vai no arquivo para consulta, mas não é restaurado. Ficam de fora potes e movimentações, lotes, despesas, parcelamentos, eventos futuros, histórico de patrimônio, planos mensais, alertas e revisões." detalheLinhas={12} />
               <Item chevron onPress={restaurar} esquerda={<Icone nome="importar" tam={22} cor={t.cores.acento} />} titulo="Restaurar backup"
                 detalhe="acrescenta o conteúdo de um backup; o que já existe fica" detalheLinhas={2} />
               <Item onPress={apagaTudo} esquerda={<Icone nome="lixo" tam={22} cor={t.cores.vermelho} />}

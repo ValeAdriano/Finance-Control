@@ -20,7 +20,7 @@ export default function Alertas() {
   const hoje = FC.datas.hoje();
   return (
     <Pagina>
-      <Cabecalho titulo="Alertas" sub="Avisa na hora: preço, empate com o preço médio e as revisões que você marcou." />
+      <Cabecalho titulo="Alertas" sub="Aparecem quando você abre o Bullz: preço, empate com o preço médio e as revisões que você marcou." />
       <Secao titulo="Alertas de preço">
         {precos.length ? (
           <Lista>
