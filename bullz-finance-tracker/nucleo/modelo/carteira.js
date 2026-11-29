@@ -12,6 +12,8 @@
     const p = Number(a.preco), q = Math.abs(Number(a.quantidade)), v = Math.abs(Number(a.valor));
     if (a.preco != null && a.preco !== "" && p > 0) return p;
     if (q > 0 && v > 0) return v / q;
+    // compra com preço 0 informado é custo zero (recompensa, bonificação); vazio segue pendente
+    if (a.preco != null && a.preco !== "" && p === 0 && Number(a.quantidade) > 0) return 0;
     return null;
   }
 
@@ -74,7 +76,7 @@
     // posição inteira (preço médio × quantidade) e o custo sai marcado como estimado
     let c = completo ? custo : null;
     if (!completo && pm) { c = pm * q; p.custo_estimado = true; }
-    if (c) { p.custo = c; p.resultado = atual - c; p.variacao = (atual / c - 1) * 100; }
+    if (c != null) { p.custo = c; p.resultado = atual - c; p.variacao = c ? (atual / c - 1) * 100 : null; }
     return p;
   }
 
@@ -258,7 +260,7 @@
     const { linhas, total } = alocacao(ativos, rendaFixa, agro, prefs.alocacao_alvo, cxProv, potes);
 
     const comPos = ativos.filter((a) => a.posicao);
-    const comCusto = comPos.filter((a) => a.posicao.custo);
+    const comCusto = comPos.filter((a) => a.posicao.custo != null);
     const investido = FC.soma(comCusto, (a) => a.posicao.custo);
     const atualComCusto = FC.soma(comCusto, (a) => a.posicao.atual);
     const atual = FC.soma(comPos, (a) => a.posicao.atual);
@@ -270,11 +272,11 @@
     for (const [chave, filtro] of [["bolsa", (a) => a.classe !== "cripto"], ["cripto", (a) => a.classe === "cripto"]]) {
       const ps = comPos.filter(filtro);
       if (!ps.length) continue;
-      const cc = ps.filter((a) => a.posicao.custo);
+      const cc = ps.filter((a) => a.posicao.custo != null);
       const inv = FC.soma(cc, (a) => a.posicao.custo), atu = FC.soma(cc, (a) => a.posicao.atual);
       porClasse[chave] = { investido: inv, atual_com_custo: atu, atual: FC.soma(ps, (a) => a.posicao.atual),
         resultado: atu - inv, variacao: inv ? (atu / inv - 1) * 100 : null,
-        sem_custo: ps.filter((a) => !a.posicao.custo).map((a) => a.ticker), n: ps.length };
+        sem_custo: ps.filter((a) => a.posicao.custo == null).map((a) => a.ticker), n: ps.length };
     }
     // quanto a carteira andou hoje, pela variação do dia de cada posição;
     // cotas compradas hoje não estavam lá no fechamento de ontem
@@ -301,7 +303,7 @@
         // resultado e variação sobre o MESMO conjunto: as posições com custo
         // conhecido (atual_com_custo − investido); "atual" soma todas
         investido, atual, atual_com_custo: atualComCusto, resultado: atualComCusto - investido,
-        sem_custo: comPos.filter((a) => !a.posicao.custo).map((a) => a.ticker),
+        sem_custo: comPos.filter((a) => a.posicao.custo == null).map((a) => a.ticker),
         cotacao_quebrada: ativos.filter((a) => a.cotacao_quebrada).map((a) => a.ticker),
         // só as posições com preço médio conhecido entram na conta
         variacao: investido ? (atualComCusto / investido - 1) * 100 : null,

@@ -23,7 +23,7 @@ export default function Simular() {
   const [, setTick] = useState(0);
   if (!e.dados) return <Pagina><EstadoMercado /></Pagina>;
   const d = e.dados;
-  const ativos = d.ativos.filter((a: any) => !a.erro && ok(a.preco)).sort((a: any, b: any) => (b.score ?? -1) - (a.score ?? -1));
+  const ativos = d.ativos.filter((a: any) => !a.erro && ok(a.preco) && a.preco > 0).sort((a: any, b: any) => (b.score ?? -1) - (a.score ?? -1));
   const base = d.alocacao;
   const cab = <Cabecalho titulo="Simular aporte" sub="Monte a cesta e veja o efeito na alocação antes de comprar." />;
   if (!ativos.length) return <Pagina>{cab}<EstadoMercado /><Lista><Vazio icone="🧺" titulo="Nada para simular ainda" texto="Adicione ativos em Investimentos. Eles aparecem aqui com a cotação de hoje." /></Lista></Pagina>;

@@ -163,7 +163,7 @@
   }
 
   function resumoFluxos(fluxos, valorFinal, hoje, extra = {}) {
-    const aplicado = -fluxos.filter((f) => f.valor < 0).reduce((s, f) => s + f.valor, 0);
+    const aplicado = -fluxos.filter((f) => f.valor < 0).reduce((s, f) => s + f.valor, 0) || 0;
     const devolvido = fluxos.filter((f) => f.valor > 0).reduce((s, f) => s + f.valor, 0);
     const comFinal = fluxos.concat(valorFinal > 0 ? [{ data: hoje, valor: valorFinal }] : []);
     const inicio = fluxos.length ? fluxos.reduce((m, f) => (f.data < m ? f.data : m), fluxos[0].data) : hoje;

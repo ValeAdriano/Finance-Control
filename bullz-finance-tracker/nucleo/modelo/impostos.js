@@ -191,7 +191,7 @@
     for (const a of aportes) {
       if (a.tipo !== "ativo" || a.ticker !== item.ticker || !a.data) continue;
       // na venda o preço pode sair do valor; sem os dois fica null (não é zero)
-      ev.push({ data: a.data, q: num(a.quantidade), preco: num(a.quantidade) < 0 ? FC.carteira.precoDoLancamento(a) : a.preco != null ? num(a.preco) : null });
+      ev.push({ data: a.data, q: num(a.quantidade), preco: FC.carteira.precoDoLancamento(a) });
     }
     return ev.sort((a, b) => a.data.localeCompare(b.data) || (a.q < 0) - (b.q < 0));
   }
@@ -204,7 +204,7 @@
       if (ate && e.data > ate) break;
       if (e.q > 0) {
         q += e.q;
-        if (e.preco != null && e.preco > 0) { custo += e.q * e.preco; qCusto += e.q; }
+        if (e.preco != null) { custo += e.q * e.preco; qCusto += e.q; }
       } else if (e.q < 0 && q > 1e-12) {
         const vend = Math.min(-e.q, q), fr = Math.min(1, vend / q);
         const pm = qCusto > 1e-12 ? custo / qCusto : null;

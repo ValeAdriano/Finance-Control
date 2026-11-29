@@ -63,13 +63,13 @@
     const saida = [];
     for (const [tk, lista] of Object.entries(porTicker)) {
       const item = (base.ativos || []).find((x) => x.ticker === tk);
-      let q = 0, custo = 0;
-      if (item && Number(item.quantidade) > 0 && !lista.some((x) => x.origem)) { q = Number(item.quantidade); custo = q * (Number(item.preco_medio) || 0); }
+      let q = 0, custo = 0, pendente = false;   // pendente: alguma cota em carteira sem custo conhecido
+      if (item && Number(item.quantidade) > 0 && !lista.some((x) => x.origem)) { q = Number(item.quantidade); custo = q * (Number(item.preco_medio) || 0); pendente = item.preco_medio == null; }
       const ord = lista.slice().sort((a, b) => a.data.localeCompare(b.data) || (Number(a.quantidade) < 0) - (Number(b.quantidade) < 0));
       for (const a of ord) {
         const n = Number(a.quantidade) || 0;
         const preco = FC.carteira.precoDoLancamento(a);
-        if (n > 0) { q += n; custo += n * (preco || 0); continue; }
+        if (n > 0) { q += n; custo += n * (preco || 0); if (preco == null) pendente = true; continue; }
         const venda = -n;
         if (!(venda > 0)) continue;
         // day trade: compra do mesmo ativo no mesmo dia
@@ -82,10 +82,10 @@
         const g = GRUPO[classe[tk]] || "acoes";
         if (qDT > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "daytrade", quantidade: qDT, custo: qDT * pmDia, ...apurado(qDT, pmDia) });
         const qc = venda - qDT;
-        if (qc > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "comum", quantidade: qc, custo: qc * pm, ...apurado(qc, pm), sem_custo: !(pm > 0) });
+        if (qc > 0) saida.push({ data: a.data, mes: mesDe(a.data), ticker: tk, grupo: g, natureza: "comum", quantidade: qc, custo: qc * pm, ...apurado(qc, pm), sem_custo: !(pm > 0) && (pendente || !(q > 0)) });
         // a baixa sai pelo preço médio (o day trade já casou com a compra do dia)
         q -= venda; custo -= (qc * pm + qDT * pmDia);
-        if (q <= 1e-12) { q = 0; custo = 0; }
+        if (q <= 1e-12) { q = 0; custo = 0; pendente = false; }
       }
     }
     return saida.sort((a, b) => a.data.localeCompare(b.data));
