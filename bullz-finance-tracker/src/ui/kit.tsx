@@ -37,7 +37,7 @@ export function corEstado(t: Tema, cor?: string | null): [string, string] {
     case "verde": return [c.verde, c.verdeSuave];
     case "amarelo": return [c.amarelo, c.amareloSuave];
     case "vermelho": return [c.vermelho, c.vermelhoSuave];
-    case "azul": return [c.acento, c.acentoSuave];
+    case "azul": return [t.esquema === "escuro" ? c.acento2 : c.acento, c.acentoSuave];
     case "terra": return [c.terra, c.terraSuave];
     default: return [c.ink2, c.cinzaSuave];
   }
@@ -612,7 +612,7 @@ export function Botao({ children, onPress, variante = "primario", pequeno, cheio
   const [bg, fg] = variante === "sec" ? [t.cores.campo, t.cores.ink]
     : variante === "perigo" ? [t.cores.vermelhoSuave, t.cores.vermelho]
     : variante === "texto" ? ["transparent", t.cores.acento]
-    : [t.cores.acento, "#fff"];
+    : [t.cores.acentoFundo, t.cores.sobreAcento];
   const aperta = async () => {
     if (!onPress || ocupado) return;
     const r = onPress();

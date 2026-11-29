@@ -67,7 +67,7 @@ export function ProventosPorMes({ porMes, preco }: { porMes: any; preco?: number
       accessibilityLabel={`${NOMES[i]} de ${ano}: ${m.valor ? FC.fmt.preco(m.valor) : "não pagou"}`}
       style={{ alignSelf: "stretch", alignItems: "flex-end", borderRadius: 6, paddingVertical: 4, paddingHorizontal: 4, backgroundColor: cel(m),
         borderWidth: sel && sel.ano === ano && sel.mes === i ? 1.5 : 0, borderColor: t.cores.acento }}>
-      <Num style={{ fontSize: 12, fontWeight: m.valor ? "600" : "400", color: m.valor ? (m.valor / porMes.max > 0.66 && !m.futuro ? "#fff" : t.cores.ink) : t.cores.ink3 }}>
+      <Num style={{ fontSize: 12, fontWeight: m.valor ? "600" : "400", color: m.valor ? (m.valor / porMes.max > 0.66 && !m.futuro ? t.cores.sobreVerde : t.cores.ink) : t.cores.ink3 }}>
         {m.valor ? FC.fmt.num(m.valor, m.valor < 0.1 ? 3 : 2) : "·"}
       </Num>
     </Pressable>

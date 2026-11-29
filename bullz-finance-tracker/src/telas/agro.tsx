@@ -302,8 +302,8 @@ export default function Agro() {
       {estreito ? (
         <Pressable onPress={escolher} accessibilityRole="button" accessibilityLabel="Novo lançamento"
           style={({ pressed }) => ({ position: Platform.OS === "web" ? "fixed" : "absolute", right: 18, bottom: 80 + insets.bottom + 16, width: 58, height: 58, borderRadius: 29,
-            alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acento, opacity: pressed ? 0.85 : 1, boxShadow: t.cores.sombra, zIndex: 20 } as any)}>
-          <T style={{ color: "#fff", fontSize: 30, lineHeight: 32, fontWeight: "300" }}>+</T>
+            alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acentoFundo, opacity: pressed ? 0.85 : 1, boxShadow: t.cores.sombra, zIndex: 20 } as any)}>
+          <T style={{ color: t.cores.sobreAcento, fontSize: 30, lineHeight: 32, fontWeight: "300" }}>+</T>
         </Pressable>
       ) : null}
     </View>

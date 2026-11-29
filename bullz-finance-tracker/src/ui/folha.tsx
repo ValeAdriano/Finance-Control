@@ -176,7 +176,7 @@ function UmaFolha({ f, topo }: { f: FolhaAberta; topo: boolean }) {
     <Modal transparent visible animationType="none" onRequestClose={f.api.fechar} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: estreito ? "flex-end" : "center", padding: estreito ? 0 : t.espaco.e4 }}>
-          <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.32)", opacity: fundo }}>
+          <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.cores.veu, opacity: fundo }}>
             <Pressable style={{ flex: 1 }} onPress={() => { if (Date.now() - abriu.current > 400) f.api.fechar(); }} accessibilityLabel="Fechar" />
           </Animated.View>
           <Animated.View accessibilityViewIsModal accessibilityLabel={f.titulo}

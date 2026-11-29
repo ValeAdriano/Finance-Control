@@ -78,8 +78,8 @@ export function ChecklistAtivacao() {
         <T style={{ fontSize: 13, color: t.cores.ink2 }}>{feitos} de {itens.length}</T>
       </View>
       <View style={{ height: 10, borderRadius: 6, backgroundColor: t.cores.campo, overflow: "hidden", marginTop: t.espaco.e2 }}>
-        <Estica pct={(feitos / itens.length) * 100} style={{ height: "100%", borderRadius: 6, backgroundColor: "#0a84ff",
-          ...degrade("linear-gradient(90deg, #0a84ff, #5e5ce6)") } as any} />
+        <Estica pct={(feitos / itens.length) * 100} style={{ height: "100%", borderRadius: 6, backgroundColor: t.cores.acento,
+          ...degrade(`linear-gradient(90deg, ${t.cores.acento}, #5e5ce6)`) } as any} />
       </View>
       <View style={{ marginTop: t.espaco.e3 }}>
         {itens.map((x, i) => {
@@ -88,7 +88,7 @@ export function ChecklistAtivacao() {
               borderTopWidth: i ? 1 : 0, borderTopColor: t.cores.linha }}>
               <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center",
                 borderWidth: 1.5, borderColor: x.feito ? t.cores.verde : t.cores.linha2, backgroundColor: x.feito ? t.cores.verde : "transparent" }}>
-                {x.feito ? <Icone nome="check" tam={13} cor="#fff" /> : null}
+                {x.feito ? <Icone nome="check" tam={13} cor={t.cores.sobreVerde} /> : null}
               </View>
               <View style={{ flex: 1 }}>
                 <T style={{ fontWeight: "500", fontSize: 14.5, color: x.feito ? t.cores.ink2 : t.cores.ink }}>{x.rotulo}</T>

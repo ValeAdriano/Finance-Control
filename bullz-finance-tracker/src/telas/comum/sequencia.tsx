@@ -15,7 +15,6 @@ import FC from "../../nucleo";
 const MES_CURTO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const MES_LONGO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const meses = (n: number) => (n === 1 ? "mês" : "meses");
-const roxo = (escuro: boolean) => (escuro ? "#c084fc" : "#9333ea");
 
 export function sequencia() {
   const e = FC.estado;
@@ -42,7 +41,7 @@ export function ChipSequencia({ st }: { st: any }) {
       style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6, paddingLeft: 6, paddingRight: 12, borderRadius: 980, backgroundColor: t.cores.campo }}>
       <Foguinho tam={26} aceso={st.atual > 0} pct={st.mesAtual.pct} acende={useComemoracao(st)} />
       <Text style={{ fontSize: 13, color: t.cores.ink2 }}>
-        <Text style={{ fontWeight: "600", color: roxo(t.esquema === "escuro") }}>{FC.fmt.int(st.atual)}</Text> {meses(st.atual)} seguido{st.atual === 1 ? "" : "s"}
+        <Text style={{ fontWeight: "600", color: t.cores.roxo }}>{FC.fmt.int(st.atual)}</Text> {meses(st.atual)} seguido{st.atual === 1 ? "" : "s"}
       </Text>
     </Pressable>
   );
@@ -77,8 +76,8 @@ export function CartaoSequencia({ st }: { st: any }) {
         {st.meses.map((x: any) => (
           <View key={x.mes} style={{ flex: 1, alignItems: "center", gap: 4 }} accessibilityLabel={titulo(x)}>
             <View style={{ width: estreito ? 24 : 30, height: estreito ? 24 : 30, borderRadius: 15, alignItems: "center", justifyContent: "center",
-              backgroundColor: x.estado === "batido" ? "rgba(168, 85, 247, 0.12)" : "transparent" }}>{bola(x)}</View>
-            <T style={{ fontSize: 11, color: x.estado === "andamento" ? "#9333ea" : t.cores.ink3, fontWeight: x.estado === "andamento" || estreito ? "600" : "400" }}>
+              backgroundColor: x.estado === "batido" ? t.cores.roxoSuave : "transparent" }}>{bola(x)}</View>
+            <T style={{ fontSize: 11, color: x.estado === "andamento" ? t.cores.roxo : t.cores.ink3, fontWeight: x.estado === "andamento" || estreito ? "600" : "400" }}>
               {MES_CURTO[Number(x.mes.slice(5)) - 1]}
             </T>
           </View>

@@ -138,8 +138,8 @@ export default function Noticias() {
         </View>
         {pendentes.length && fonte !== SALVAS ? (
           <Pressable onPress={() => mostraPendentes(tema)} accessibilityRole="button"
-            style={({ pressed }) => ({ alignSelf: "center", paddingVertical: 6, paddingHorizontal: 14, marginBottom: t.espaco.e2, borderRadius: 980, backgroundColor: t.cores.acento, opacity: pressed ? 0.8 : 1 })}>
-            <T style={{ color: "#fff", fontWeight: "600", fontSize: 13.5 }}>{`↑ ${pendentes.length} ${pendentes.length === 1 ? "nova manchete" : "novas manchetes"}`}</T>
+            style={({ pressed }) => ({ alignSelf: "center", paddingVertical: 6, paddingHorizontal: 14, marginBottom: t.espaco.e2, borderRadius: 980, backgroundColor: t.cores.acentoFundo, opacity: pressed ? 0.8 : 1 })}>
+            <T style={{ color: t.cores.sobreAcento, fontWeight: "600", fontSize: 13.5 }}>{`↑ ${pendentes.length} ${pendentes.length === 1 ? "nova manchete" : "novas manchetes"}`}</T>
           </Pressable>
         ) : null}
         {!f.itens.length && fonte !== SALVAS ? (
@@ -189,8 +189,8 @@ export default function Noticias() {
       {pendentes.length ? (
         <Pressable onPress={() => mostraPendentes(tema)} accessibilityRole="button"
           style={({ pressed }) => ({ alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 8, paddingHorizontal: 16, marginBottom: t.espaco.e3,
-            borderRadius: 980, backgroundColor: t.cores.acento, opacity: pressed ? 0.8 : 1, boxShadow: t.cores.sombra } as any)}>
-          <T style={{ color: "#fff", fontWeight: "600", fontSize: 14 }}>{`↑ ${pendentes.length} ${pendentes.length === 1 ? "nova manchete" : "novas manchetes"}`}</T>
+            borderRadius: 980, backgroundColor: t.cores.acentoFundo, opacity: pressed ? 0.8 : 1, boxShadow: t.cores.sombra } as any)}>
+          <T style={{ color: t.cores.sobreAcento, fontWeight: "600", fontSize: 14 }}>{`↑ ${pendentes.length} ${pendentes.length === 1 ? "nova manchete" : "novas manchetes"}`}</T>
         </Pressable>
       ) : null}
 

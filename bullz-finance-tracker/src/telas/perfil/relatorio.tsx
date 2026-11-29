@@ -19,8 +19,8 @@ export function Regua({ pct }: { pct: number }) {
   const t = useTema();
   return (
     <View style={{ height: 10, borderRadius: 6, backgroundColor: t.cores.campo, overflow: "hidden" }}>
-      <View style={{ height: "100%", width: `${Math.max(0, Math.min(100, pct || 0))}%` as any, borderRadius: 6, backgroundColor: "#0a84ff",
-        ...degrade("linear-gradient(90deg, #0a84ff, #5e5ce6)") } as any} />
+      <View style={{ height: "100%", width: `${Math.max(0, Math.min(100, pct || 0))}%` as any, borderRadius: 6, backgroundColor: t.cores.acento,
+        ...degrade(`linear-gradient(90deg, ${t.cores.acento}, #5e5ce6)`) } as any} />
     </View>
   );
 }

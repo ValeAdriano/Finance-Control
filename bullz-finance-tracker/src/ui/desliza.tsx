@@ -22,8 +22,8 @@ function Acoes({ acoes, arrasto, fecha }: { acoes: AcaoDesliza[]; arrasto: Share
     <Reanimated.View style={[{ flexDirection: "row", width: total }, estilo]}>
       {acoes.map((a) => (
         <Pressable key={a.rotulo} accessibilityRole="button" onPress={() => { fecha(); a.aoTocar(); }}
-          style={{ width: LARG, alignItems: "center", justifyContent: "center", backgroundColor: a.perigo ? t.cores.vermelho : t.cores.acento }}>
-          <Text style={{ color: "#fff", fontWeight: "600", fontSize: 14 }}>{a.rotulo}</Text>
+          style={{ width: LARG, alignItems: "center", justifyContent: "center", backgroundColor: a.perigo ? t.cores.vermelho : t.cores.acentoFundo }}>
+          <Text style={{ color: a.perigo ? t.cores.sobreVermelho : t.cores.sobreAcento, fontWeight: "600", fontSize: 14 }}>{a.rotulo}</Text>
         </Pressable>
       ))}
     </Reanimated.View>

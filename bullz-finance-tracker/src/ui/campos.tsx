@@ -62,7 +62,7 @@ function useEstiloEntrada(foco: boolean, compacto = false) {
   return {
     minHeight: compacto ? 36 : 44, paddingVertical: compacto ? 6 : 10, paddingHorizontal: compacto ? 12 : 14,
     borderRadius: compacto ? 10 : t.raios.sm, borderWidth: 1,
-    borderColor: foco ? t.cores.acento : "transparent", backgroundColor: foco ? t.cores.bg2 : t.cores.campo,
+    borderColor: foco ? t.cores.acento : t.cores.bordaCampo, backgroundColor: foco ? t.cores.bg2 : t.cores.campo,
     color: t.cores.ink, fontSize: compacto ? 14 : 16, letterSpacing: -0.16, fontVariant: ["tabular-nums"] as any,
     boxShadow: foco ? `0 0 0 4px ${t.cores.campoFoco}` : undefined,
     ...(Platform.OS === "web" ? { outlineStyle: "none" } : {}),
@@ -179,8 +179,8 @@ function Calendario({ valor, max, min, aoEscolher }: { valor: string; max?: stri
             <Pressable key={i} disabled={!!fora} onPress={() => aoEscolher(iso)} accessibilityLabel={FC.datas.br(iso)}
               style={{ width: `${100 / 7}%`, height: 42, alignItems: "center", justifyContent: "center" }}>
               <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center",
-                backgroundColor: sel ? t.cores.acento : "transparent", borderWidth: iso === hoje && !sel ? 1 : 0, borderColor: t.cores.acento }}>
-                <Text style={{ color: sel ? "#fff" : fora ? t.cores.ink3 : t.cores.ink, fontSize: 15, opacity: fora ? 0.4 : 1 }}>{d}</Text>
+                backgroundColor: sel ? t.cores.acentoFundo : "transparent", borderWidth: iso === hoje && !sel ? 1 : 0, borderColor: t.cores.acento }}>
+                <Text style={{ color: sel ? t.cores.sobreAcento : fora ? t.cores.ink3 : t.cores.ink, fontSize: 15, opacity: fora ? 0.4 : 1 }}>{d}</Text>
               </View>
             </Pressable>
           );
@@ -222,7 +222,7 @@ export function Interruptor({ valor, aoMudar, rotulo, desabilitado }: { valor: b
   useEffect(() => {
     Animated.timing(a, { toValue: valor ? 1 : 0, duration: 300, easing: Easing.bezier(0.32, 0.72, 0, 1), useNativeDriver: false }).start();
   }, [valor, a]);
-  const fundo = a.interpolate({ inputRange: [0, 1], outputRange: [t.cores.campo, "#34c759"] });
+  const fundo = a.interpolate({ inputRange: [0, 1], outputRange: [t.cores.campo, t.cores.verde] });
   const x = a.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
   return (
     <Pressable onPress={() => { if (desabilitado) return; vibra.toque(); aoMudar(!valor); }} accessibilityRole="switch" accessibilityState={{ checked: valor, disabled: desabilitado }}
@@ -303,8 +303,8 @@ export function Caixinha({ valor, aoMudar, rotulo }: { valor: boolean; aoMudar: 
     <Pressable onPress={() => aoMudar(!valor)} accessibilityRole="checkbox" accessibilityState={{ checked: valor }}
       style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: valor ? t.cores.acento : t.cores.linha2,
-        backgroundColor: valor ? t.cores.acento : "transparent", alignItems: "center", justifyContent: "center" }}>
-        {valor ? <Icone nome="check" tam={15} cor="#fff" /> : null}
+        backgroundColor: valor ? t.cores.acentoFundo : "transparent", alignItems: "center", justifyContent: "center" }}>
+        {valor ? <Icone nome="check" tam={15} cor={t.cores.sobreAcento} /> : null}
       </View>
       {typeof rotulo === "string" ? <T style={{ flexShrink: 1 }}>{rotulo}</T> : rotulo}
     </Pressable>

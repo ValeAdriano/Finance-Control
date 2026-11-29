@@ -294,8 +294,8 @@ function Questionario({ origem, inicial, irPara, api }: { origem: string; inicia
                   borderRadius: t.raios.r, borderWidth: 1.5, borderStyle: o.nd && !m ? "dashed" : "solid",
                   borderColor: m ? t.cores.acento : t.cores.linha, backgroundColor: m ? t.cores.acentoSuave : t.cores.bg2, transform: [{ scale: pressed ? 0.985 : 1 }] })}>
                 <View style={{ width: 24, height: 24, borderRadius: q.multipla ? 7 : 12, alignItems: "center", justifyContent: "center",
-                  borderWidth: 1.5, borderColor: m ? t.cores.acento : t.cores.linha2, backgroundColor: m ? t.cores.acento : "transparent" }}>
-                  {m ? <Icone nome="check" tam={14} cor="#fff" /> : null}
+                  borderWidth: 1.5, borderColor: m ? t.cores.acento : t.cores.linha2, backgroundColor: m ? t.cores.acentoFundo : "transparent" }}>
+                  {m ? <Icone nome="check" tam={14} cor={t.cores.sobreAcento} /> : null}
                 </View>
                 <Text style={{ fontSize: 16, color: o.nd ? t.cores.ink2 : t.cores.ink, flex: 1 }}>{o.rotulo}</Text>
               </Pressable>
@@ -332,8 +332,8 @@ function Questionario({ origem, inicial, irPara, api }: { origem: string; inicia
           <T style={{ fontSize: 13, color: t.cores.ink2, fontWeight: "500" }}>{bl ? `Bloco ${bl.n} de ${P().blocos.length}` : ""}</T>
         </View>
         <View style={{ height: 4, borderRadius: 4, backgroundColor: t.cores.campo, overflow: "hidden", marginTop: 8, marginBottom: 16 }}>
-          <View style={{ height: "100%", width: `${(i / (total + 1)) * 100}%` as any, borderRadius: 4, backgroundColor: "#0a84ff",
-            ...degrade("linear-gradient(90deg, #0a84ff, #5e5ce6)"),
+          <View style={{ height: "100%", width: `${(i / (total + 1)) * 100}%` as any, borderRadius: 4, backgroundColor: t.cores.acento,
+            ...degrade(`linear-gradient(90deg, ${t.cores.acento}, #5e5ce6)`),
             ...(Platform.OS === "web" ? { transition: "width .4s cubic-bezier(.32,.72,0,1)" } : {}) } as any} />
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 16, paddingHorizontal: 2, paddingBottom: 24 }}>

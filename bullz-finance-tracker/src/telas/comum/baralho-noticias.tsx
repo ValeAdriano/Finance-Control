@@ -191,8 +191,8 @@ function Aberta({ n, fechar }: { n: Noticia; fechar: () => void }) {
       <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 10, padding: 16, paddingBottom: insets.bottom + 16,
         backgroundColor: t.cores.bg, borderTopWidth: 1, borderTopColor: t.cores.linha }}>
         <Pressable onPress={() => abre(n.link)} accessibilityRole="link"
-          style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 980, backgroundColor: t.cores.acento, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
-          <T style={{ color: "#fff", fontWeight: "600", fontSize: 16 }}>Ler no portal</T>
+          style={({ pressed }) => ({ flex: 1, height: 48, borderRadius: 980, backgroundColor: t.cores.acentoFundo, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+          <T style={{ color: t.cores.sobreAcento, fontWeight: "600", fontSize: 16 }}>Ler no portal</T>
         </Pressable>
         <BotaoRedondo icone="compartilhar" rotulo="Compartilhar" onPress={() => compartilha(n)} />
         <BotaoRedondo icone="check" rotulo={ja ? "Tirar das salvas" : "Salvar"} ativo={ja} onPress={() => salva(n)} />
@@ -209,7 +209,7 @@ function BotaoRedondo({ icone, rotulo, onPress, ativo, desabilitado, grande }: {
       style={({ pressed }) => ({ width: tam, height: tam, borderRadius: tam / 2, alignItems: "center", justifyContent: "center",
         backgroundColor: ativo ? t.cores.verde : t.cores.bg2, borderWidth: 1, borderColor: t.cores.linha, opacity: desabilitado ? 0.35 : pressed ? 0.7 : 1,
         boxShadow: t.cores.sombra } as any)}>
-      <Icone nome={icone} tam={grande ? 22 : 19} cor={ativo ? "#fff" : t.cores.ink} />
+      <Icone nome={icone} tam={grande ? 22 : 19} cor={ativo ? t.cores.sobreVerde : t.cores.ink} />
     </Pressable>
   );
 }
@@ -358,8 +358,8 @@ export function BaralhoNoticias({ cartas, chave, aoFim }: { cartas: Carta[]; cha
             <T v="p" style={{ textAlign: "center" }}>{cartas.length ? `As ${cartas.length} manchetes de agora. As novas chegam sozinhas a cada 2 minutos.` : "Nada por aqui ainda."}</T>
             {cartas.length ? (
               <Pressable onPress={() => { setI(0); saidas.current = []; setEntrada(null); }} accessibilityRole="button"
-                style={({ pressed }) => ({ paddingVertical: 10, paddingHorizontal: 20, borderRadius: 980, backgroundColor: t.cores.acento, opacity: pressed ? 0.8 : 1 })}>
-                <T style={{ color: "#fff", fontWeight: "600" }}>Recomeçar</T>
+                style={({ pressed }) => ({ paddingVertical: 10, paddingHorizontal: 20, borderRadius: 980, backgroundColor: t.cores.acentoFundo, opacity: pressed ? 0.8 : 1 })}>
+                <T style={{ color: t.cores.sobreAcento, fontWeight: "600" }}>Recomeçar</T>
               </Pressable>
             ) : null}
             {aoFim}

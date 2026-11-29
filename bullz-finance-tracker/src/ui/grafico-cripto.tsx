@@ -175,7 +175,7 @@ export function GraficoCripto({ pontos, volumes = [], dias, altura = 320, nome =
           {p ? null : (
             <>
               <Rect x={larg + 2} y={g.py(g.ultimo) - 10} width={mD - 4} height={20} rx={5} fill={cor} />
-              <SvgText x={larg + 8} y={g.py(g.ultimo) + 4} fontSize={11} fontWeight="600" fill="#fff" fontFamily={FONTE}>{eixoBrl(g.ultimo, true)}</SvgText>
+              <SvgText x={larg + 8} y={g.py(g.ultimo) + 4} fontSize={11} fontWeight="600" fill={g.subiu ? t.cores.sobreVerde : t.cores.sobreVermelho} fontFamily={FONTE}>{eixoBrl(g.ultimo, true)}</SvgText>
             </>
           )}
           {p ? (

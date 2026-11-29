@@ -161,7 +161,7 @@ function Topo() {
               <View style={{ position: "absolute", top: 1, right: 1, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 980,
                 backgroundColor: urgente ? t.cores.vermelho : t.cores.amarelo, alignItems: "center", justifyContent: "center",
                 boxShadow: `0 0 0 2px ${t.cores.bg2}` } as any}>
-                <Text style={{ color: "#fff", fontSize: 11, fontWeight: "700", lineHeight: 17 }}>{alertas.length > 9 ? "9+" : String(alertas.length)}</Text>
+                <Text style={{ color: t.cores.sobreAlerta, fontSize: 11, fontWeight: "700", lineHeight: 17 }}>{alertas.length > 9 ? "9+" : String(alertas.length)}</Text>
               </View>
             ) : null}
           </BotaoIcone>

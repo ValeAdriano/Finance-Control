@@ -122,7 +122,7 @@ function CenaAportes({ ativo }: { ativo: boolean }) {
       <View style={{ flex: 1 }}><CartaoCena>
         <Rot icone="aportes">Repetir aporte</Rot>
         <View style={{ backgroundColor: t.cores.campo, borderRadius: 10, padding: 10, marginTop: 10 }}><T style={{ fontSize: 13 }}>ITSA4 · <T style={{ fontWeight: "600", fontSize: 13 }}>20</T> × R$ 10,80</T></View>
-        <View style={{ backgroundColor: t.cores.acento, borderRadius: 980, padding: 8, marginTop: 10, alignItems: "center" }}><Text style={{ color: "#fff", fontSize: 12.5, fontWeight: "500" }}>Aportar R$ 216,00</Text></View>
+        <View style={{ backgroundColor: t.cores.acentoFundo, borderRadius: 980, padding: 8, marginTop: 10, alignItems: "center" }}><Text style={{ color: t.cores.sobreAcento, fontSize: 12.5, fontWeight: "500" }}>Aportar R$ 216,00</Text></View>
       </CartaoCena></View>
       <View style={{ flex: 1 }}><CartaoCena>
         <Rot icone="boi">Rebanho</Rot>
@@ -348,8 +348,8 @@ function Apresentacao({ api }: { api: ApiFolha }) {
           borderColor: m ? t.cores.acento : t.cores.linha, backgroundColor: m ? t.cores.acentoSuave : t.cores.bg2 }}>
         <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acentoSuave }}><Icone nome={ic} tam={20} cor={t.cores.acento} /></View>
         <View style={{ flex: 1 }}><T style={{ fontSize: 13.5, fontWeight: "600" }}>{ti}</T><T style={{ fontSize: 11.5, color: t.cores.ink3 }}>{d}</T></View>
-        <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: m ? t.cores.acento : t.cores.linha2, backgroundColor: m ? t.cores.acento : "transparent", alignItems: "center", justifyContent: "center" }}>
-          {m ? <Icone nome="check" tam={14} cor="#fff" /> : null}
+        <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: m ? t.cores.acento : t.cores.linha2, backgroundColor: m ? t.cores.acentoFundo : "transparent", alignItems: "center", justifyContent: "center" }}>
+          {m ? <Icone nome="check" tam={14} cor={t.cores.sobreAcento} /> : null}
         </View>
       </Pressable>
     );
@@ -386,8 +386,8 @@ function Apresentacao({ api }: { api: ApiFolha }) {
         ...(Platform.OS === "web" ? { backdropFilter: "blur(30px) saturate(180%)" } : {}) } as any} accessibilityViewIsModal accessibilityLabel="Apresentação do Bullz">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16, minHeight: 40 }}>
           <View style={{ flex: 1, height: 4, borderRadius: 4, backgroundColor: t.cores.campo, overflow: "hidden" }}>
-            <View style={{ height: "100%", width: `${((i + 1) / lista.length) * 100}%` as any, borderRadius: 4, backgroundColor: "#0a84ff",
-              ...degrade("linear-gradient(90deg, #0a84ff, #5e5ce6)"),
+            <View style={{ height: "100%", width: `${((i + 1) / lista.length) * 100}%` as any, borderRadius: 4, backgroundColor: t.cores.acento,
+              ...degrade(`linear-gradient(90deg, ${t.cores.acento}, #5e5ce6)`),
               ...(Platform.OS === "web" ? { transition: "width .45s cubic-bezier(.32,.72,0,1)" } : {}) } as any} />
           </View>
           <View style={{ opacity: p.final ? 0 : 1 }} pointerEvents={p.final ? "none" : "auto"}><Botao variante="texto" pequeno onPress={() => fecha(false)}>Pular</Botao></View>

@@ -262,7 +262,7 @@ function simula(trecho: any[], retorno: (a: string, b: string) => number | null)
 
 function BotaoComparar({ k, ativo, onPress }: { k: "selic" | "ibov"; ativo: boolean; onPress: () => void }) {
   const t = useTema();
-  const [borda, cor, fundo] = k === "selic" ? [t.cores.s3, t.cores.amarelo, t.cores.amareloSuave] : [t.cores.s4, t.cores.s4, "rgba(175,82,222,.12)"];
+  const [borda, cor, fundo] = k === "selic" ? [t.cores.s3, t.cores.amarelo, t.cores.amareloSuave] : [t.cores.s4, t.cores.roxo, t.cores.roxoSuave];
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: ativo }}
       style={{ borderWidth: 1.5, borderColor: ativo ? borda : t.cores.linha2, backgroundColor: ativo ? fundo : "transparent",

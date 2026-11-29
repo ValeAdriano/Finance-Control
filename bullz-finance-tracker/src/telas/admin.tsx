@@ -104,8 +104,8 @@ function AbaVideos() {
   return (
     <Grade colunas={2}>
       <Cartao>
-        <View style={{ width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acento, marginBottom: 12 }}>
-          <Icone nome="play" tam={28} cor="#fff" />
+        <View style={{ width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acentoFundo, marginBottom: 12 }}>
+          <Icone nome="play" tam={28} cor={t.cores.sobreAcento} />
         </View>
         <T style={{ fontSize: 21, fontWeight: "700", marginBottom: 6 }}>Vídeo de divulgação</T>
         <T v="p">{Math.round(FC.promo.TOTAL)} s com trilha, em formato vertical (stories e reels) ou horizontal, gerado no aparelho com os números da conta logada. Dá para esconder os valores e trocar a frase final e o endereço do site.</T>

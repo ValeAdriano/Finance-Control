@@ -1,9 +1,5 @@
 /* Tokens visuais — vieram de assets/css/app.css do site original; agora a fonte é aqui.
- *
- * CLARO e ESCURO guardam os valores EXATAMENTE como no CSS (strings, com os
- * mesmos espaços), para o teste de paridade T1/T2 (testes/tema.test.js) poder
- * comparar var a var com o `:root`. Os derivados numéricos (raios, espaço)
- * saem daqui para o uso no React Native. Uma só fonte, dois formatos. */
+ */
 
 /** `:root` — claro. Chaves = nome da var CSS sem `--`, em camelCase. */
 export const CLARO: Record<string, string> = {
@@ -13,27 +9,27 @@ export const CLARO: Record<string, string> = {
   vidro: "rgba(255, 255, 255, 0.72)",
   vidroForte: "rgba(255, 255, 255, 0.86)",
   ink: "#1d1d1f",
-  ink2: "#6a6a6f",
-  ink3: "#6a6a6f",
+  ink2: "#636368",
+  ink3: "#636368",
   linha: "rgba(0, 0, 0, 0.08)",
   linha2: "rgba(0, 0, 0, 0.12)",
   campo: "rgba(118, 118, 128, 0.12)",
   campoFoco: "rgba(0, 113, 227, 0.18)",
-  acento: "#0066cc",
+  acento: "#0062c4",
   acento2: "#0071e3",
   acentoSuave: "rgba(0, 113, 227, 0.1)",
-  verde: "#1f7a35",
+  verde: "#1c6e30",
   verdeSuave: "rgba(52, 199, 89, 0.14)",
-  amarelo: "#b25000",
+  amarelo: "#a34900",
   amareloSuave: "rgba(255, 159, 10, 0.16)",
-  vermelho: "#d70015",
+  vermelho: "#c40013",
   vermelhoSuave: "rgba(255, 59, 48, 0.12)",
   cinzaSuave: "rgba(118, 118, 128, 0.12)",
   terra: "#8a5a2b",
   terraSuave: "rgba(172, 115, 57, 0.14)",
   s1: "#0071e3",
-  s2: "#34c759",
-  s3: "#ff9f0a",
+  s2: "#248a3d",
+  s3: "#c27400",
   s4: "#af52de",
   s5: "#a2845e",
   sref: "#6e6e73",
@@ -50,6 +46,15 @@ export const CLARO: Record<string, string> = {
   e4: "24px",
   e5: "48px",
   e6: "96px",
+  acentoFundo: "#0062c4",
+  sobreAcento: "#ffffff",
+  sobreVerde: "#ffffff",
+  sobreVermelho: "#ffffff",
+  sobreAlerta: "#ffffff",
+  roxo: "#8527c4",
+  roxoSuave: "rgba(168, 85, 247, 0.12)",
+  veu: "rgba(0, 0, 0, 0.32)",
+  bordaCampo: "transparent",
 };
 
 /** `:root[data-tema="escuro"]` / `@media (prefers-color-scheme: dark)`. */
@@ -62,7 +67,7 @@ export const ESCURO: Record<string, string> = {
   vidroForte: "rgba(28, 28, 30, 0.9)",
   ink: "#f5f5f7",
   ink2: "#a1a1a6",
-  ink3: "#98989d",
+  ink3: "#9d9da2",
   linha: "rgba(255, 255, 255, 0.09)",
   linha2: "rgba(255, 255, 255, 0.14)",
   campo: "rgba(118, 118, 128, 0.24)",
@@ -87,6 +92,12 @@ export const ESCURO: Record<string, string> = {
   sref: "#98989d",
   sombra: "0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 28px rgba(0, 0, 0, 0.35)",
   sombraAlta: "0 24px 80px rgba(0, 0, 0, 0.6)",
+  acentoFundo: "#0071e3",
+  sobreVerde: "#1d1d1f",
+  sobreVermelho: "#1d1d1f",
+  sobreAlerta: "#1d1d1f",
+  roxo: "#c084fc",
+  roxoSuave: "rgba(168, 85, 247, 0.16)",
 };
 
 /** Sobreposições de alto contraste (prefers-contrast: more). */
@@ -98,6 +109,11 @@ export const CONTRASTE_CLARO: Record<string, string> = {
   linha2: "rgba(0, 0, 0, 0.45)",
   campo: "rgba(0, 0, 0, 0.16)",
   acento: "#0058b3",
+  acentoFundo: "#0058b3",
+  verde: "#145523",
+  amarelo: "#7a3700",
+  vermelho: "#9b000f",
+  bordaCampo: "rgba(0, 0, 0, 0.45)",
 };
 export const CONTRASTE_ESCURO: Record<string, string> = {
   ink: "#ffffff",
@@ -107,6 +123,8 @@ export const CONTRASTE_ESCURO: Record<string, string> = {
   linha2: "rgba(255, 255, 255, 0.55)",
   campo: "rgba(255, 255, 255, 0.22)",
   acento: "#409cff",
+  acentoFundo: "#0058b3",
+  bordaCampo: "rgba(255, 255, 255, 0.55)",
 };
 
 // --- derivados numéricos para o React Native -------------------------------

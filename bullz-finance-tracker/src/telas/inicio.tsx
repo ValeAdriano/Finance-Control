@@ -454,9 +454,9 @@ export function EntradaRecap({ tipo, titulo, sub }: { tipo: string; titulo: stri
     <Cartao onPress={() => vai(`/retrospectiva/${tipo}`)} style={{ marginTop: t.espaco.e4, flexDirection: "row", alignItems: "center", gap: 14, overflow: "hidden" }}>
       <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, opacity: 1,
         ...degrade(ano ? "linear-gradient(135deg, rgba(255,225,77,.35), rgba(42,27,255,.18))" : "linear-gradient(135deg, rgba(10,132,255,.14), rgba(94,92,230,.14))") } as any} />
-      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: ano ? "#2a1bff" : "#0a84ff",
+      <View style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: ano ? "#2a1bff" : t.cores.acentoFundo,
         boxShadow: "0 8px 20px rgba(10,132,255,.3)" } as any}>
-        <Icone nome="play" tam={22} cor={ano ? "#ffe14d" : "#fff"} />
+        <Icone nome="play" tam={22} cor={ano ? "#ffe14d" : t.cores.sobreAcento} />
       </View>
       <View style={{ flex: 1 }}>
         <T style={{ fontSize: 16, fontWeight: "600" }}>{titulo}</T>
