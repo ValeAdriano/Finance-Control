@@ -8,7 +8,8 @@
  * Só no celular; no navegador não há o que pedir. A preferência fica neste
  * aparelho (MMKV cifrado), não na conta. */
 import React, { useEffect, useRef, useState } from "react";
-import { AppState, Image, Platform, View } from "react-native";
+import { AppState, Image, Keyboard, Modal, Platform, View } from "react-native";
+import { FullWindowOverlay } from "react-native-screens";
 import * as LocalAuthentication from "expo-local-authentication";
 import { create } from "zustand";
 import { useTema } from "../tema";
@@ -108,8 +109,11 @@ export function Bloqueio() {
   const pedir = BLOQUEIO_DISPONIVEL && ligado && travado && fase === "app";
   useEffect(() => { if (pedir && AppState.currentState === "active") desbloqueia(); }, [pedir]);  
 
+  // o teclado fica em janela própria, por cima da cobertura
+  useEffect(() => { if (pedir || coberto) Keyboard.dismiss(); }, [pedir, coberto]);
+
   if (!BLOQUEIO_DISPONIVEL || fase !== "app" || !(pedir || coberto)) return null;
-  return (
+  const tela = (
     <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.cores.bg, alignItems: "center", justifyContent: "center", padding: t.espaco.e5, zIndex: 1000 }}
       accessibilityViewIsModal>
       <Image source={require("../../assets/img/icone-512.png")} style={{ width: 72, height: 72, borderRadius: 20, marginBottom: t.espaco.e4 }} resizeMode="contain" accessibilityLabel="Bullz" />
@@ -123,4 +127,7 @@ export function Bloqueio() {
       ) : null}
     </View>
   );
+  // folha é Modal nativo e fica acima de qualquer View; no iOS não dá para apresentar Modal sobre outro
+  if (Platform.OS === "ios") return <FullWindowOverlay>{tela}</FullWindowOverlay>;
+  return <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => {}}>{tela}</Modal>;
 }
