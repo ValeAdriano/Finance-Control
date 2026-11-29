@@ -399,10 +399,10 @@ export function Pilula({ cor, children, semPonto }: { cor?: string | null; child
   const t = useTema();
   const [fg, bg] = corEstado(t, cor);
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start",
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", flexShrink: 1, maxWidth: "100%",
       paddingVertical: 3, paddingLeft: semPonto ? 10 : 8, paddingRight: 10, borderRadius: 980, backgroundColor: bg }}>
       {semPonto ? null : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: fg }} />}
-      <T style={{ fontSize: 12.5, lineHeight: 17, fontWeight: "500", color: fg }} numberOfLines={1}>{children}</T>
+      <T style={{ fontSize: 12.5, lineHeight: 17, fontWeight: "500", color: fg, flexShrink: 1, maxWidth: "100%" }} numberOfLines={1}>{children}</T>
     </View>
   );
 }
@@ -702,7 +702,8 @@ export function Roda({ tam = 28 }: { tam?: number }) {
 
 // estados vazios: ícone da família do app num quadrado suave
 const ICONE_VAZIO: Record<string, NomeIcone> = { "🧾": "recibo", "🧭": "bussola", "💼": "carteira", "🎁": "presente", "💸": "moeda", "📅": "calendario",
-  "📈": "projecoes", "🏦": "renda", "🐂": "boi", "🐄": "boi", "⚖️": "balanca", "🧺": "cesta", "📊": "ativos" };
+  "📈": "projecoes", "🏦": "renda", "🐂": "boi", "🐄": "boi", "⚖️": "balanca", "🧺": "cesta", "📊": "ativos",
+  "🔔": "sino", "🗓️": "calendario", "🫙": "cesta", "🔎": "bussola", "grafico": "ativos" };
 export function Vazio({ icone, titulo, texto, acao }: { icone: string; titulo: string; texto?: React.ReactNode; acao?: React.ReactNode }) {
   const t = useTema();
   const nome = (ICONE_VAZIO[icone] || icone) as NomeIcone;

@@ -54,7 +54,7 @@ function LinhaMeu({ a, renda, total }: { a: any; renda: any; total: number }) {
         </View>}
       detalhe={
         <View style={{ gap: 2 }}>
-          <T style={{ fontSize: 13, color: t.cores.ink2 }} numberOfLines={1}>
+          <T style={{ fontSize: 13, color: t.cores.ink2 }}>
             {p ? `${FC.fmt.qtd(p.quantidade)} ${FC.unidade(a, p.quantidade)}` : "sem posição"}{ok(p && p.preco_medio) ? ` · PM ${FC.fmt.preco(p.preco_medio)}` : ""}{total && p ? ` · ${FC.fmt.num((p.atual / total) * 100, 1)}% da carteira` : ""}
           </T>
           {renda && renda.recebido_12m > 0 ? (
@@ -93,19 +93,26 @@ function RendaFixa({ d, total }: { d: any; total: number }) {
           <Lista>
             {d.rendaFixa.map((r: any) => {
               const imp = impostos[r.id];
+              // no celular vai para baixo do título; em telas largas, à direita
+              const extras = (
+                <>
+                {imp ? <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>{imp.isento ? "isento de IR" : ok(imp.liquido) ? <>líquido ~<Rs style={{ fontSize: 12.5, color: t.cores.ink2 }}>{FC.fmt.brlTexto(imp.liquido)}</Rs></> : ""}</T> : null}
+                {r.rent && r.rent.aplicado > 0 ? (
+                  <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>aplicou <Rs style={{ fontSize: 12.5, color: t.cores.ink2 }}>{FC.fmt.brlTexto(r.rent.aplicado)}</Rs> · <Rs cls={r.rent.ganho >= 0 ? "pos" : "neg"} style={{ fontSize: 12.5 }}>{sinal(r.rent.ganho)}{FC.fmt.brlTexto(Math.abs(r.rent.ganho))}</Rs></T>
+                ) : <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>{ok(r.nominal) ? FC.fmt.num(r.nominal) + "% a.a." : ""}</T>}
+                </>
+              );
+              const info = `${r.base}${r.rent && r.rent.manual ? " · valor informado em " + FC.datas.br(r.rent.manual.data) : ""}${r.vencimento ? " · vence " + FC.datas.br(r.vencimento) : ""}${ok(r.real) ? " · real " + FC.fmt.num(r.real) + "% a.a." : ""}`;
               return (
                 <Item key={r.id} chevron detalheLinhas={2}
                   onPress={() => { const x = FC.estado.base.rendaFixa.find((y: any) => String(y.id) === String(r.id)); if (x) formRendaFixa(x); }}
                   esquerda={<Icone nome="moeda" tam={26} cor={t.cores.verde} />} titulo={r.nome}
-                  detalhe={`${r.base}${r.rent && r.rent.manual ? " · valor informado em " + FC.datas.br(r.rent.manual.data) : ""}${r.vencimento ? " · vence " + FC.datas.br(r.vencimento) : ""}${ok(r.real) ? " · real " + FC.fmt.num(r.real) + "% a.a." : ""}`}
+                  detalhe={estreito ? <View style={{ gap: 2 }}><T style={{ fontSize: 13, color: t.cores.ink2 }} numberOfLines={2}>{info}</T>{extras}</View> : info}
                   direita={estreito ? null : <Pilula cor={r.cor}>{ok(r.premio_cdi) ? r.leitura + (imp && imp.isento ? " (bruto; isento)" : " (bruto)") : r.leitura}</Pilula>}
                   valores={
                     <View style={{ alignItems: "flex-end" }}>
                       <Rs style={{ fontWeight: "600", fontSize: 15 }}>{FC.fmt.brlTexto(r.valor_aplicado)}</Rs>
-                      {imp ? <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>{imp.isento ? "isento de IR" : ok(imp.liquido) ? <>líquido ~<Rs style={{ fontSize: 12.5, color: t.cores.ink2 }}>{FC.fmt.brlTexto(imp.liquido)}</Rs></> : ""}</T> : null}
-                      {r.rent && r.rent.aplicado > 0 ? (
-                        <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>aplicou <Rs style={{ fontSize: 12.5, color: t.cores.ink2 }}>{FC.fmt.brlTexto(r.rent.aplicado)}</Rs> · <Rs cls={r.rent.ganho >= 0 ? "pos" : "neg"} style={{ fontSize: 12.5 }}>{sinal(r.rent.ganho)}{FC.fmt.brlTexto(Math.abs(r.rent.ganho))}</Rs></T>
-                      ) : <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>{ok(r.nominal) ? FC.fmt.num(r.nominal) + "% a.a." : ""}</T>}
+                      {estreito ? null : extras}
                     </View>} />
               );
             })}

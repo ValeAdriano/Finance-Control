@@ -6,7 +6,7 @@ import { useTema } from "../tema";
 import { useEstado } from "../estado/app";
 import { useMedidas } from "../ui/medidas";
 import { Pagina } from "../casca/casca";
-import { B, Botao, Cabecalho, Cartao, Grade, Indicadores, Kpi, Kpis, Lista, Num, Ponto, Rs, Secao, T, Tabela, Trilha, Vazio } from "../ui/kit";
+import { B, Botao, Cabecalho, Cartao, Grade, Indicadores, Item, Kpi, Kpis, Lista, Num, Ponto, Rs, Secao, T, Tabela, Trilha, Vazio } from "../ui/kit";
 import { Entrada } from "../ui/campos";
 import { ui } from "../ui/folha";
 import { EstadoMercado } from "./comum/alertas";
@@ -77,26 +77,49 @@ export default function Simular() {
     } catch (err) { ui.erro(err); }
   };
   const corScore = (cor: string) => (cor === "verde" ? t.cores.verde : cor === "vermelho" ? t.cores.vermelho : cor === "amarelo" ? t.cores.s3 : t.cores.ink3);
+  const campoCotas = (a: any) => (
+    <Entrada compacto valor={cesta[a.ticker] || ""} aoMudar={(v) => { cesta[a.ticker] = v; setTick((x) => x + 1); }} decimal placeholder="0"
+      style={{ width: 96, textAlign: "right" }} accessibilityLabel={`cotas de ${a.ticker}`} />
+  );
   return (
     <Pagina>
       {cab}
       <EstadoMercado />
+      {estreito ? (
+        <Lista>
+          {ativos.map((a: any) => {
+            const q = FC.lerNum(cesta[a.ticker]) || 0;
+            return (
+              <View key={a.ticker} style={q > 0 ? { backgroundColor: t.cores.acentoSuave } : null}>
+                <Item titulo={a.ticker} detalheLinhas={2}
+                  detalhe={`Score ${ok(a.score) ? Math.round(a.score) : "—"} · ${FC.fmt.preco(a.preco)} · ${a.tipo_rotulo}`}
+                  valores={
+                    <View style={{ alignItems: "flex-end", gap: 3 }}>
+                      <T style={{ fontSize: 12, color: t.cores.ink2 }}>Cotas</T>
+                      {campoCotas(a)}
+                      {q > 0 ? <Rs style={{ fontSize: 12.5 }}>{FC.fmt.brlTexto(q * a.preco)}</Rs> : null}
+                    </View>} />
+              </View>
+            );
+          })}
+        </Lista>
+      ) : (
       <Cartao semPad>
-        <Tabela minimo={estreito ? 560 : 900}
-          cabecas={[{ t: "Ativo", largura: 170 }, { t: "Score", largura: 120 }, { t: "Preço", n: true }, { t: "Cotas", n: true, largura: 120 }, { t: "Valor", n: true }, ...(estreito ? [] : [{ t: "Indicadores", largura: 260 }])]}
+        <Tabela minimo={900}
+          cabecas={[{ t: "Ativo", largura: 170 }, { t: "Score", largura: 120 }, { t: "Preço", n: true }, { t: "Cotas", n: true, largura: 120 }, { t: "Valor", n: true }, { t: "Indicadores", largura: 260 }]}
           linhas={ativos.map((a: any) => {
             const q = FC.lerNum(cesta[a.ticker]) || 0;
             return { estilo: q > 0 ? "tem-cota" : undefined, celulas: [
               { v: <B>{a.ticker}</B>, leg: `${a.tipo_rotulo} · ${FC.PILAR_NOME[a.pilar] || ""}` },
               { v: <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 70 }}><Trilha pct={Math.round(a.score || 0)} cor={corScore(a.cor)} /></View><Num style={{ fontWeight: "600" }}>{ok(a.score) ? Math.round(a.score) : "—"}</Num></View> },
               FC.fmt.preco(a.preco),
-              { v: <Entrada compacto valor={cesta[a.ticker] || ""} aoMudar={(v) => { cesta[a.ticker] = v; setTick((x) => x + 1); }} decimal placeholder="0"
-                style={{ width: 96, textAlign: "right" }} accessibilityLabel={`cotas de ${a.ticker}`} /> },
+              { v: campoCotas(a) },
               { v: q > 0 ? FC.fmt.brlTexto(q * a.preco) : "—", dinheiro: true },
-              ...(estreito ? [] : [{ v: <Indicadores ativo={a} /> }]),
+              { v: <Indicadores ativo={a} /> },
             ] };
           })} />
       </Cartao>
+      )}
       <Cartao style={{ marginTop: t.espaco.e3, ...(celular ? {} : {}) }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: t.espaco.e3, alignItems: "center" }}>
           <Kpis>

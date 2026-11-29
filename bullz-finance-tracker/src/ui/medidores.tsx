@@ -48,10 +48,10 @@ function arco(c: number, r: number, de: number, ate: number) {
 // ---------------------------------------------------------------- velocímetro
 /** arco de 270°, de baixo à esquerda até baixo à direita, preenchido até a nota */
 export function Velocimetro({ valor, cor, rotulo, sub, tam = 220, onPress, rotuloA11y }: {
-  valor: number; cor: string; rotulo: string; sub?: string; tam?: number; onPress?: () => void; rotuloA11y?: string;
+  valor: number | null; cor: string; rotulo: string; sub?: string; tam?: number; onPress?: () => void; rotuloA11y?: string;
 }) {
   const t = useTema();
-  const v = useAnima(Math.max(0, Math.min(100, valor)));
+  const v = useAnima(Math.max(0, Math.min(100, valor ?? 0)));
   const w = tam * 0.085, r = (tam - w) / 2 - 2, c = tam / 2;
   const L = r * Math.PI * 1.5;
   const caminho = arco(c, r, 135, 405);
@@ -63,7 +63,7 @@ export function Velocimetro({ valor, cor, rotulo, sub, tam = 220, onPress, rotul
           strokeDasharray={`${((L * v) / 100).toFixed(2)} ${L.toFixed(2)}`} /> : null}
       </Svg>
       <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: tam, alignItems: "center", justifyContent: "center" }}>
-        <Num style={{ fontSize: tam * 0.27, lineHeight: tam * 0.3, fontWeight: "700", letterSpacing: -tam * 0.01 }}>{Math.round(v)}</Num>
+        <Num style={{ fontSize: tam * 0.27, lineHeight: tam * 0.3, fontWeight: "700", letterSpacing: -tam * 0.01 }}>{valor == null ? "–" : Math.round(v)}</Num>
         <T style={{ fontSize: tam * 0.075, fontWeight: "600", color: cor, marginTop: 2 }}>{rotulo}</T>
         {sub ? <T style={{ fontSize: Math.max(11, tam * 0.055), color: t.cores.ink2, marginTop: 2, textAlign: "center", maxWidth: tam * 0.6 }}>{sub}</T> : null}
       </View>

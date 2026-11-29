@@ -50,12 +50,15 @@
   // banda: {inf:[[x,y]], sup:[[x,y]], classe?} ou uma lista delas (leque)
   // alvo: {valor, rotulo} — linha horizontal tracejada (fica de fora se
   // estiver longe demais dos dados para não achatar o gráfico)
+  // ~6,5 px por caractere em 11 px (5,5 em 10 px) + 8 px até a linha de grade
+  const margemY = (rotulos, px = 6.5) => Math.ceil(Math.max(...rotulos.map((r) => String(r).length)) * px) + 8;
+
   function linhas({ series, banda, alvo, altura = 260, y = "brl", x = "data", zero = false, degrau = false, privado = true }) {
     const bandas = !banda ? [] : Array.isArray(banda) ? banda.filter(Boolean) : [banda];
     const validas = series.filter((s) => s.pontos && s.pontos.length > 1);
     if (!validas.length) return html`<p class="texto-p">Ainda não há dados suficientes para o gráfico.</p>`;
     return marcador(altura, (L) => {
-      const H = altura, mE = 58, mD = 14, mT = 12, mB = 28;
+      const H = altura, mD = 14, mT = 12, mB = 28;
       const W = Math.max(L, 280);
       const todos = validas.flatMap((s) => s.pontos).concat(bandas.flatMap((b) => b.inf.concat(b.sup)));
       const xs = todos.map((p) => ts(p[0])), ys = todos.map((p) => p[1]).filter(ok);
@@ -65,6 +68,12 @@
       if (x0 === x1) x1 = x0 + 1;
       const ylo = zero ? Math.min(0, ...ys) : Math.min(...ys), yhi = Math.max(...ys);
       const esc = escalaNice(ylo, yhi);
+      // com variação pequena, "R$ 10 mil" se repetiria em todas as linhas:
+      // nesse caso o rótulo vai inteiro (R$ 10.050)
+      let fy = formatos[y];
+      if (y === "brl" && new Set(esc.ticks.map(fy)).size < esc.ticks.length) fy = (v) => FC.fmt.brlTexto(v, 0);
+      const mEx = fy === formatos[y] ? 0 : 20;
+      const mE = margemY(esc.ticks.map(fy), mEx ? 5.5 : 6.5);
       const px = (v) => mE + ((ts(v) - x0) / (x1 - x0)) * (W - mE - mD);
       const py = (v) => mT + (1 - (v - esc.lo) / (esc.hi - esc.lo)) * (H - mT - mB);
       const caminho = (pts) => pts.filter((p) => ok(p[1])).map((p, i, arr) => {
@@ -74,11 +83,6 @@
       let s = `<svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">
         <defs><linearGradient id="grad-s1" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stop-color="var(--s1)" stop-opacity=".22"/><stop offset="1" stop-color="var(--s1)" stop-opacity="0"/></linearGradient></defs>`;
-      // com variação pequena, "R$ 10 mil" se repetiria em todas as linhas:
-      // nesse caso o rótulo vai inteiro (R$ 10.050)
-      let fy = formatos[y];
-      if (y === "brl" && new Set(esc.ticks.map(fy)).size < esc.ticks.length) fy = (v) => FC.fmt.brlTexto(v, 0);
-      const mEx = fy === formatos[y] ? 0 : 20;
       for (const t of esc.ticks) {
         s += `<line class="grade-l" x1="${mE}" x2="${W - mD}" y1="${py(t)}" y2="${py(t)}"/>`;
         s += `<text x="${mE - 8}" y="${py(t) + 4}" text-anchor="end" class="${privado && y.startsWith("brl") ? "rs" : ""}" ${mEx ? 'style="font-size:10px"' : ""}>${escapa(fy(t))}</text>`;
@@ -137,9 +141,10 @@
   function colunas({ barras, altura = 220, y = "brl", cor = "var(--s1)", privado = true }) {
     if (!barras.length) return html`<p class="texto-p">Sem dados.</p>`;
     return marcador(altura, (L) => {
-      const H = altura, mE = 58, mD = 8, mT = 10, mB = 28, W = Math.max(L, 280);
+      const H = altura, mD = 8, mT = 10, mB = 28, W = Math.max(L, 280);
       const vals = barras.map((b) => b.valor);
       const esc = escalaNice(Math.min(0, ...vals), Math.max(...vals, 0.01));
+      const mE = margemY(esc.ticks.map(formatos[y]));
       const larg = (W - mE - mD) / barras.length;
       const py = (v) => mT + (1 - (v - esc.lo) / (esc.hi - esc.lo)) * (H - mT - mB);
       let s = `<svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">`;

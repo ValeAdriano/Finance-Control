@@ -202,7 +202,7 @@ function ComposicaoDesempenho({ des, d, imp }: { des: any; d: any; imp: any }) {
   return (
     <View style={{ gap: t.espaco.e4 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <Num style={{ fontSize: 44, fontWeight: "700", color: cor }}>{Math.round(des.score)}</Num>
+        <Num style={{ fontSize: 44, fontWeight: "700", color: cor }}>{des.suficiente ? Math.round(des.score) : "–"}</Num>
         <View style={{ flex: 1 }}>
           <T style={{ fontSize: 17, fontWeight: "600", color: cor }}>{des.suficiente ? des.faixa.nome : "Sem dados suficientes"}</T>
           <T style={{ fontSize: 13, color: t.cores.ink2 }}>
@@ -280,10 +280,10 @@ function Topo({ d, imp, seq, des, periodo, setPeriodo }: { d: any; imp: any; seq
 
       <View style={{ marginTop: t.espaco.e3, alignItems: "center", gap: t.espaco.e2 }} onLayout={(ev: LayoutChangeEvent) => setLarg(ev.nativeEvent.layout.width)}>
         <ChipsPeriodo opcoes={PERIODOS} valor={periodo} aoMudar={setPeriodo} />
-        <Velocimetro valor={des.score} cor={cor} tam={estreito ? 150 : 170}
+        <Velocimetro valor={des.suficiente ? des.score : null} cor={cor} tam={estreito ? 150 : 170}
           rotulo={des.suficiente ? des.faixa.nome : "Sem dados"}
           onPress={() => abreComposicao(des, d, imp)}
-          rotuloA11y={`Desempenho ${NOME_PERIODO[periodo]}: ${Math.round(des.score)}, ${des.suficiente ? des.faixa.nome : "sem dados suficientes para o período"}. Toque para ver a composição.`} />
+          rotuloA11y={`Desempenho ${NOME_PERIODO[periodo]}: ${des.suficiente ? `${Math.round(des.score)}, ${des.faixa.nome}` : "sem dados suficientes para o período"}. Toque para ver a composição.`} />
         {des.suficiente && des.tendencia.length >= 2 ? (
           <View style={{ marginTop: -t.espaco.e2 }}>
             <LinhaTendencia pontos={des.tendencia.map((x: any) => x.score)} cor={cor} altura={26} largura={Math.min(240, Math.max(140, larg - 40))} />
