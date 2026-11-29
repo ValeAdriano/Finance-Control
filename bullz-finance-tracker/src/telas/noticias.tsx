@@ -141,7 +141,7 @@ export default function Noticias() {
           </Pressable>
         ) : null}
         {!f.itens.length && fonte !== SALVAS ? (
-          f.erro ? <Vazio icone="jornal" titulo="As notícias não carregaram" texto={f.erro} acao={<Botao variante="sec" onPress={() => atualizaNoticias(tema)}>Tentar de novo</Botao>} />
+          f.erro ? <Vazio icone="jornal" titulo="As notícias não carregaram" texto="Confira a internet e tente de novo." acao={<Botao variante="sec" onPress={() => atualizaNoticias(tema)}>Tentar de novo</Botao>} />
             : <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 16 }}><Roda /><T style={{ color: t.cores.ink2 }}>Buscando as manchetes…</T></View>
         ) : (
           <BaralhoNoticias cartas={cartas} chave={`${tema}:${fonte || ""}:${fonte === SALVAS ? salvas.length : ""}`}
@@ -181,7 +181,7 @@ export default function Noticias() {
       ) : null}
 
       {f.erro && f.itens.length ? (
-        <Mensagem tipo="alerta" icone="alerta" style={{ marginBottom: t.espaco.e3 }}>{`Sem conexão com os portais agora (${f.erro}). Mostrando as últimas manchetes.`}</Mensagem>
+        <Mensagem tipo="alerta" icone="alerta" style={{ marginBottom: t.espaco.e3 }}>Sem conexão com os portais agora. Mostrando as últimas manchetes.</Mensagem>
       ) : null}
 
       {pendentes.length ? (
@@ -193,7 +193,7 @@ export default function Noticias() {
       ) : null}
 
       {!f.itens.length ? (
-        f.erro ? <Vazio icone="jornal" titulo="As notícias não carregaram" texto={f.erro} acao={<Botao variante="sec" onPress={() => atualizaNoticias(tema)}>Tentar de novo</Botao>} />
+        f.erro ? <Vazio icone="jornal" titulo="As notícias não carregaram" texto="Confira a internet e tente de novo." acao={<Botao variante="sec" onPress={() => atualizaNoticias(tema)}>Tentar de novo</Botao>} />
           : <View style={{ minHeight: 240, alignItems: "center", justifyContent: "center", gap: 16 }}><Roda /><T style={{ color: t.cores.ink2 }}>Buscando as manchetes…</T></View>
       ) : (
         <ListaNoticias itens={lista.slice(0, limite)} novos={f.novos} />

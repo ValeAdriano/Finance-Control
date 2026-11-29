@@ -83,11 +83,11 @@ export default function CriptoMoeda() {
   const buscaGrafico = async () => {
     setCarregandoGrafico(true);
     try { const g = await FC.mercado.criptoGrafico(id, dias); setGrafico({ ...g, dias }); setErro(null); }
-    catch (e: any) { setErro(e.message || String(e)); }
+    catch (e: any) { console.error(e); setErro(e.message || String(e)); }
     finally { setCarregandoGrafico(false); }
   };
   const buscaDetalhe = async () => {
-    try { setDetalhe(await FC.mercado.criptoDetalhe(id)); setErro(null); } catch (e: any) { setErro(e.message || String(e)); }
+    try { setDetalhe(await FC.mercado.criptoDetalhe(id)); setErro(null); } catch (e: any) { console.error(e); setErro(e.message || String(e)); }
   };
   useAoVivo(buscaGrafico, dias === "1" ? 60 * 1000 : 5 * 60 * 1000, id + dias);
   useAoVivo(buscaDetalhe, 5 * 60 * 1000, id);
@@ -125,7 +125,7 @@ export default function CriptoMoeda() {
     return (
       <Pagina>
         {voltar}
-        {erro ? <Vazio icone="cripto" titulo="Não achei esta moeda" texto={erro} acao={<Botao variante="sec" onPress={() => router.replace("/cripto" as any)}>Ver o ranking</Botao>} />
+        {erro ? <Vazio icone="cripto" titulo="Não achei esta moeda" texto="Os dados não vieram do CoinGecko agora." acao={<Botao variante="sec" onPress={() => router.replace("/cripto" as any)}>Ver o ranking</Botao>} />
           : <View style={{ minHeight: 280, alignItems: "center", justifyContent: "center" }}><Roda /></View>}
       </Pagina>
     );
@@ -265,6 +265,7 @@ export default function CriptoMoeda() {
         direita={<Botao variante="texto" pequeno onPress={() => router.push("/noticias?tema=cripto" as any)}>Ver todas</Botao>}>
         <ListaNoticias itens={(relacionadas.length ? relacionadas : noticias.itens).slice(0, 5)} novos={[]} compacta />
         {!noticias.itens.length ? <T v="p">{noticias.erro ? "As notícias não carregaram agora." : "Carregando as manchetes…"}</T> : null}
+        {!noticias.itens.length && noticias.erro ? <Botao variante="sec" pequeno onPress={() => atualizaNoticias("cripto")}>Tentar de novo</Botao> : null}
       </Secao>
 
       <T v="dica" style={{ marginTop: t.espaco.e4 }}>

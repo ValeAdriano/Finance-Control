@@ -12,6 +12,7 @@ import { depoisDeMudar } from "./comum/dados";
 import FC from "../nucleo";
 
 const NIVEL: Record<string, string> = { alto: "vermelho", medio: "amarelo", info: "azul" };
+const NOME_NIVEL: Record<string, string> = { alto: "Urgente", medio: "Atenção", info: "Informação" };
 
 function FormAlerta({ api, defineSalvar }: { api: ApiFolha; defineSalvar: (fn: () => any) => void }) {
   const [ticker, setTicker] = useState("");
@@ -87,7 +88,7 @@ export default function Alertas() {
       </Secao>
       <Secao titulo="Avisos da carteira">
         <Lista>
-          {avisos.map((a: any, i: number) => <Item key={i} titulo={<View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}><Pilula cor={NIVEL[a.nivel] || "cinza"}>{a.nivel}</Pilula><T style={{ fontWeight: "600" }}>{a.titulo}</T></View>} detalhe={a.texto} detalheLinhas={3} />)}
+          {avisos.map((a: any, i: number) => <Item key={i} titulo={<View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}><Pilula cor={NIVEL[a.nivel] || "cinza"}>{NOME_NIVEL[a.nivel] || "Informação"}</Pilula><T style={{ fontWeight: "600" }}>{a.titulo}</T></View>} detalhe={a.texto} detalheLinhas={3} />)}
         </Lista>
       </Secao>
     </Pagina>

@@ -487,6 +487,11 @@ FC.config = {
 
   function traduzErro(msg) {
     const m = String(msg);
+    if (/For security purposes.*after \d+ seconds/i.test(m)) return "Muitas tentativas. Espere um minuto e tente de novo.";
+    if (/New password should be different/i.test(m)) return "A nova senha precisa ser diferente da atual.";
+    if (/User not found/i.test(m)) return "Não achei essa conta. Confira o e-mail.";
+    if (/Auth session missing/i.test(m)) return "Sua sessão expirou. Entre de novo.";
+    if (/MFA factor not found/i.test(m)) return "Esse autenticador não está mais cadastrado. Entre de novo.";
     if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
     if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail com o código que enviamos antes de entrar.";
     if (/otp.*expired|token.*(expired|invalid)/i.test(m)) return "Código incorreto ou vencido. Peça outro.";
@@ -501,7 +506,12 @@ FC.config = {
     if (/Signups not allowed|signup.*disabled/i.test(m)) return "O cadastro de novas contas está desligado no momento.";
     if (/Unable to validate email|invalid.*email/i.test(m)) return "Esse e-mail não parece válido.";
     if (/check constraint/i.test(m)) return "Algum valor está fora do permitido. Revise o formulário.";
-    return m;
+    // passa só o que o próprio app (ou o banco) escreveu em português; o técnico fica no log
+    // shortcut: heurística por acento/palavra; mensagem nova sem nenhum dos dois cai no genérico
+    if (/[áàâãéêíóôõúç]|\b(informe|escolha|preencha|digite|para|de|da|um|uma|os|senha|conta|pote|origem|destino|nenhum|nenhuma|tem|acesso)\b/i.test(m)
+      && !/^Mercado:|(origem|destino)_[a-z]|is not valid JSON|Cannot find|violates|duplicate key|relation |column |syntax error|TypeError|undefined|non-2xx|PGRST|permission denied/.test(m)) return m;
+    console.error("Erro não mapeado:", m);
+    return "Não deu para concluir. Tente de novo.";
   }
   ui.traduzErro = traduzErro;
 

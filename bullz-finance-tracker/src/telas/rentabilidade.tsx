@@ -106,7 +106,7 @@ export default function Rentabilidade() {
       <Pagina>
         {cab}
         {e.erroMercado && !e.carregandoMercado
-          ? <Vazio icone="alerta" titulo="Não consegui carregar suas cotações" texto={e.erroMercado}
+          ? <Vazio icone="alerta" titulo="Não consegui carregar suas cotações" texto="Confira a internet e tente de novo."
               acao={<Botao variante="sec" onPress={atualizaCotacoes}>Tentar de novo</Botao>} />
           : <Esqueleto />}
       </Pagina>

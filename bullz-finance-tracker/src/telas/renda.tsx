@@ -6,7 +6,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useTema } from "../tema";
 import { useEstado, rerender } from "../estado/app";
 import { Pagina } from "../casca/casca";
-import { B, Botao, Cabecalho, Cartao, Item, KpiValor, Kpis, Legenda, Lista, Mensagem, Num, Pilula, Roda, Secao, T, Tabela } from "../ui/kit";
+import { B, Vazio, Botao, Cabecalho, Cartao, Item, KpiValor, Kpis, Legenda, Lista, Mensagem, Num, Pilula, Roda, Secao, T, Tabela } from "../ui/kit";
 import { Campo, Entrada, Interruptor, Segmentado } from "../ui/campos";
 import { Grafico } from "../ui/grafico";
 import { ui } from "../ui/folha";
@@ -93,6 +93,7 @@ function Detalhe({ ticker, l }: { ticker: string; l: any }) {
   const [anos, setAnos] = useState(5);
   const [res, setRes] = useState<any>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     let vivoEf = true;
     setRes(null); setErro(null);
@@ -100,10 +101,11 @@ function Detalhe({ ticker, l }: { ticker: string; l: any }) {
       const s = h[ticker];
       if (!s || s.erro) throw new Error("histórico indisponível no Yahoo");
       if (vivoEf) setRes({ s, c: FC.renda.compara(s, b.cdi, b.ibov) });
-    }).catch((e) => vivoEf && setErro(e.message || String(e)));
+    }).catch((e) => { console.error(e); if (vivoEf) setErro(e.message || String(e)); });
     return () => { vivoEf = false; };
-  }, [ticker, anos]);
-  if (erro) return <Mensagem tipo="erro" icone="alerta">{erro}</Mensagem>;
+  }, [ticker, anos, tentativa]);
+  if (erro) return <Vazio icone="alerta" titulo="O histórico não carregou" texto="Confira a internet e tente de novo."
+    acao={<Botao variante="sec" onPress={() => setTentativa((x) => x + 1)}>Tentar de novo</Botao>} />;
   if (!res) return <View style={{ minHeight: 240, alignItems: "center", justifyContent: "center" }}><Roda /></View>;
   const { s, c } = res;
   const r = c.resumo || {};

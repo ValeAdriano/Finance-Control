@@ -39,7 +39,7 @@ function LinhaMeu({ a, renda, total }: { a: any; renda: any; total: number }) {
   const t = useTema();
   const { estreito } = useMedidas();
   if (a.erro) {
-    return <Item onPress={() => formAtivo(a.item)} chevron esquerda={<Anel score={null} cor="cinza" />} titulo={a.ticker} detalhe={a.erro} />;
+    return <Item onPress={() => formAtivo(a.item)} chevron esquerda={<Anel score={null} cor="cinza" />} titulo={a.ticker} detalhe={FC.ui.traduzErro(a.erro)} />;
   }
   const p = a.posicao;
   const rt = FC.estado.dados.rentab && FC.estado.dados.rentab.ativos.find((x: any) => x.ticker === a.ticker);
@@ -139,7 +139,7 @@ function Acompanhando({ ativos }: { ativos: any[] }) {
     <Secao titulo="Acompanhando" sub="ativos que você observa e ainda não tem">
       <Lista>
         {ativos.map((a) => a.erro ? (
-          <Item key={a.ticker} onPress={() => formAtivo(a.item)} chevron esquerda={<Anel score={null} cor="cinza" />} titulo={a.ticker} detalhe={a.erro} />
+          <Item key={a.ticker} onPress={() => formAtivo(a.item)} chevron esquerda={<Anel score={null} cor="cinza" />} titulo={a.ticker} detalhe={FC.ui.traduzErro(a.erro)} />
         ) : (
           <Item key={a.ticker} onPress={() => abreAtivo(a.ticker)} chevron esquerda={<Anel score={a.score} cor={a.cor} />} detalheLinhas={2}
             titulo={a.ticker}

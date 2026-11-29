@@ -47,7 +47,7 @@ export function EstadoMercado() {
   if (e.erroMercado) {
     return (
       <Mensagem tipo="alerta" icone="alerta" style={{ marginBottom: t.espaco.e4 }}>
-        {`Não consegui atualizar as cotações (${e.erroMercado}). ${e.mercado.universo ? "Mostrando os últimos dados guardados." : "Os valores de mercado vão aparecer quando a conexão voltar."}`}
+        {`Não consegui atualizar as cotações. ${e.mercado.universo ? "Mostrando os últimos dados guardados." : "Os valores de mercado vão aparecer quando a conexão voltar."}`}
       </Mensagem>
     );
   }

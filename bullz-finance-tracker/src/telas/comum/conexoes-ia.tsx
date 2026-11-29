@@ -22,7 +22,7 @@ export function ConexoesIA() {
   const [falhou, setFalhou] = useState(false);
 
   const carrega = useCallback(() => {
-    FC.mcp.lista().then((l: Conexao[]) => { setLista(l); setFalhou(false); }).catch(() => { setLista([]); setFalhou(true); });
+    FC.mcp.lista().then((l: Conexao[]) => { setLista(l); setFalhou(false); }).catch((e: any) => { console.error(e); setLista([]); setFalhou(true); });
   }, []);
   useEffect(carrega, [carrega]);
 
@@ -67,7 +67,8 @@ export function ConexoesIA() {
           </Item>
         ))}
         {lista && !lista.length ? (
-          <Item esquerda={<Icone nome="info" tam={20} cor={t.cores.ink3} />} titulo={<T style={{ fontSize: 14.5, color: t.cores.ink2 }}>{falhou ? "Não foi possível carregar as conexões agora." : "Nenhum assistente conectado."}</T>} />
+          <Item esquerda={<Icone nome="info" tam={20} cor={t.cores.ink3} />} titulo={<T style={{ fontSize: 14.5, color: t.cores.ink2 }}>{falhou ? "Não foi possível carregar as conexões agora." : "Nenhum assistente conectado."}</T>}
+            direita={falhou ? <Botao variante="texto" pequeno onPress={carrega}>Tentar de novo</Botao> : undefined} />
         ) : null}
       </Lista>
       <Detalhes rotulo="Como a conexão é protegida">

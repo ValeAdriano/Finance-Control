@@ -37,6 +37,7 @@ export function atualizaMercadoCripto(): Promise<void> {
       const m = await FC.mercado.criptoMercado(criptosDoUsuario());
       useCripto.setState({ mercado: m, erro: null, atualizadoEm: Date.now() });
     } catch (e: any) {
+      console.error(e);
       useCripto.setState({ erro: e.message || String(e) });
     } finally {
       useCripto.setState({ carregando: false });
@@ -89,6 +90,7 @@ export function atualizaNoticias(tema: Tema): Promise<void> {
       }
       muda(tema, { fontes: r.fontes || {}, em: r.em || new Date().toISOString(), velho: !!r.velho, erro: null });
     } catch (e: any) {
+      console.error(e);
       muda(tema, { erro: e.message || String(e) });
     } finally {
       muda(tema, { carregando: false });

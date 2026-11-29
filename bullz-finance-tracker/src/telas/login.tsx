@@ -367,8 +367,8 @@ export default function Login() {
                   <Botao variante="texto" style={{ alignSelf: "center" }} onPress={async () => { if (modo === "nova") await FC.auth.sair(); troca("entrar"); }}>Voltar para o login</Botao>
                 ) : null}
                 <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
-                  {modo === "entrar" ? <><T style={{ fontSize: 14, color: t.cores.ink2 }}>Ainda não tem conta? </T><Botao variante="texto" pequeno style={{ minHeight: 0, paddingHorizontal: 2 }} onPress={() => troca("criar")}>Criar conta</Botao></> : null}
-                  {modo === "criar" ? <><T style={{ fontSize: 14, color: t.cores.ink2 }}>Já tem conta? </T><Botao variante="texto" pequeno style={{ minHeight: 0, paddingHorizontal: 2 }} onPress={() => troca("entrar")}>Entrar</Botao></> : null}
+                  {modo === "entrar" ? <><T style={{ fontSize: 14, color: t.cores.ink2 }}>Ainda não tem conta? </T><Botao variante="texto" pequeno style={{ paddingHorizontal: 2 }} onPress={() => troca("criar")}>Criar conta</Botao></> : null}
+                  {modo === "criar" ? <><T style={{ fontSize: 14, color: t.cores.ink2 }}>Já tem conta? </T><Botao variante="texto" pequeno style={{ paddingHorizontal: 2 }} onPress={() => troca("entrar")}>Entrar</Botao></> : null}
                 </View>
               </Form>
             </Animated.View>

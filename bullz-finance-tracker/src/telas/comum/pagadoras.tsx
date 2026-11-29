@@ -179,6 +179,7 @@ export function CorpoPagadora({ r, resumo }: { r: any; resumo?: boolean }) {
 export function BlocoProventos({ a }: { a: any }) {
   const t = useTema();
   const [r, setR] = useState<any>(undefined);
+  const [tentativa, setTentativa] = useState(0);
   const paga = FC.dividendos.COM_DIVIDENDO.has(a.classe);
   useEffect(() => {
     if (!paga) return;
@@ -190,15 +191,16 @@ export function BlocoProventos({ a }: { a: any }) {
         const fund = a.classe === "acao_br" ? u.acoes[a.ticker] : null;
         if (vivo) setR({ ...FC.dividendos.analisaPagadora({ ticker: a.ticker, classe: a.classe, lista, preco: a.preco, fund }), lista });
       })
-      .catch(() => vivo && setR(null));
+      .catch((e: any) => { console.error(e); if (vivo) setR(null); });
     return () => { vivo = false; };
-  }, [a.ticker]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [a.ticker, tentativa]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!paga) return null;
   return (
     <View style={{ marginTop: t.espaco.e4, marginBottom: t.espaco.e4 }}>
       <T style={{ fontSize: 20, fontWeight: "700", marginBottom: 10 }}>Dividendos</T>
       {r === undefined ? <View style={{ minHeight: 80, alignItems: "center", justifyContent: "center" }}><Roda /></View>
-        : r === null ? <T v="p">Não consegui buscar os proventos agora.</T>
+        : r === null ? <><T v="p">Não consegui buscar os proventos agora.</T>
+          <Botao variante="sec" pequeno onPress={() => { setR(undefined); setTentativa((x) => x + 1); }}>Tentar de novo</Botao></>
           : <CorpoPagadora r={r} resumo />}
     </View>
   );

@@ -217,7 +217,8 @@ class BarreiraTela extends React.Component<{ rota: string; children: React.React
     return (
       <Pagina>
         <View style={{ marginTop: 8 }}>
-          <MensagemErro texto={`Algo deu errado ao montar esta tela: ${this.state.erro.message || this.state.erro}`} />
+          <MensagemErro texto="Algo deu errado ao montar esta tela." />
+          <Botao variante="sec" pequeno style={{ alignSelf: "flex-start", marginTop: 12 }} onPress={() => this.setState({ erro: null })}>Tentar de novo</Botao>
         </View>
       </Pagina>
     );

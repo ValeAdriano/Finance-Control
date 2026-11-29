@@ -255,7 +255,7 @@ export default function Perfil() {
   }
   if (e.indisponivel) {
     return <Pagina estreita><Cabecalho titulo="Perfil do investidor" sub="Seu perfil e o plano que sai dele." />
-      <Mensagem tipo="alerta" icone="alerta">O perfil ainda não está disponível nesta instalação: aplique o schema.sql atualizado no Supabase.</Mensagem></Pagina>;
+      <Mensagem tipo="alerta" icone="alerta">O perfil está indisponível no momento. Tente mais tarde.</Mensagem></Pagina>;
   }
   if (!e.atual) {
     return (
@@ -270,7 +270,8 @@ export default function Perfil() {
     );
   }
   const r = recomendacao(e.atual, e.plano, e.modo);
-  if (!r) return <Pagina estreita><Mensagem tipo="erro">Não consegui montar o resultado.</Mensagem></Pagina>;
+  if (!r) return <Pagina estreita><Vazio icone="alerta" titulo="Não consegui montar o resultado" texto="Suas respostas continuam salvas."
+    acao={<Botao variante="sec" onPress={() => carrega().then(() => rerender())}>Tentar de novo</Botao>} /></Pagina>;
   const { res, rec } = r;
   const rev = FC.perfil.revisao(e.atual);
   const planoReg = e.plano;

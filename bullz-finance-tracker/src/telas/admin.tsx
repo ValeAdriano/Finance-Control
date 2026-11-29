@@ -68,7 +68,7 @@ export default function Admin() {
     if (!admin || aba === "videos" || aba === "onboarding") return;
     let vivo = true;
     setEstado((e) => ({ ...e, carregando: true }));
-    carrega(dias, rec > 0).then((d) => vivo && setEstado({ carregando: false, d }), (e) => vivo && setEstado({ carregando: false, erro: String(e.message || e) }));
+    carrega(dias, rec > 0).then((d) => vivo && setEstado({ carregando: false, d }), (e) => { console.error(e); if (vivo) setEstado({ carregando: false, erro: String(e.message || e) }); });
     return () => { vivo = false; };
   }, [admin, aba, dias, rec]);
   const a = useMemo(() => (estado.d ? FC.admin.analisa(estado.d.eventos) : null), [estado.d]);
@@ -86,7 +86,7 @@ export default function Admin() {
       {aba === "videos" ? <AbaVideos />
         : aba === "onboarding" ? <AbaOnboarding dias={dias} />
         : estado.carregando && !a ? <View style={{ minHeight: 240, alignItems: "center", justifyContent: "center", gap: 12 }}><Roda /><T>Lendo o uso…</T></View>
-        : estado.erro ? <Mensagem tipo="erro" icone="alerta">Não deu para ler o uso: {estado.erro}</Mensagem>
+        : estado.erro ? <Mensagem tipo="erro" icone="alerta">Não deu para ler o uso. Tente de novo em instantes.</Mensagem>
         : a && estado.d ? (aba === "cliques" ? <AbaCliques a={a} dias={dias} /> : aba === "jornadas" ? <AbaJornadas a={a} /> : <AbaLogs a={a} d={estado.d} dias={dias} />)
         : null}
     </Pagina>
@@ -354,10 +354,10 @@ function AbaOnboarding({ dias }: { dias: number }) {
   useEffect(() => {
     let vivo = true;
     setF(null); setErro(null);
-    FC.perfilDb.funil(Math.max(dias, 7)).then((x: any) => vivo && setF(x), (e: any) => vivo && setErro(String(e.message || e)));
+    FC.perfilDb.funil(Math.max(dias, 7)).then((x: any) => vivo && setF(x), (e: any) => { console.error(e); if (vivo) setErro(String(e.message || e)); });
     return () => { vivo = false; };
   }, [dias]);
-  if (erro) return <Mensagem tipo="erro" icone="alerta">Não deu para ler o funil: {erro}. Aplique o schema.sql atualizado.</Mensagem>;
+  if (erro) return <Mensagem tipo="erro" icone="alerta">Não deu para ler o funil. Tente de novo em instantes.</Mensagem>;
   if (!f) return <View style={{ minHeight: 200, alignItems: "center", justifyContent: "center" }}><Roda /></View>;
   const taxa = (a: number, b: number) => (b > 0 ? fmt.num((a / b) * 100, 0) + "%" : "—");
   const min = f.tempo_mediano_ms == null ? "—" : (f.tempo_mediano_ms / 60000).toFixed(1).replace(".", ",") + " min";

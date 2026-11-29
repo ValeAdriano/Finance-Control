@@ -189,7 +189,7 @@ export default function Cripto() {
       <Pagina>
         {cab}
         {erro ? (
-          <Vazio icone="cripto" titulo="Não consegui falar com o CoinGecko" texto={erro}
+          <Vazio icone="cripto" titulo="Não consegui falar com o CoinGecko" texto="Confira a internet e tente de novo."
             acao={<Botao variante="sec" onPress={() => atualizaMercadoCripto()}>Tentar de novo</Botao>} />
         ) : (
           <View style={{ minHeight: 240, alignItems: "center", justifyContent: "center", gap: 16 }}>
@@ -203,7 +203,7 @@ export default function Cripto() {
   return (
     <Pagina>
       {cab}
-      {erro ? <Mensagem tipo="alerta" icone="alerta" style={{ marginBottom: t.espaco.e4 }}>{`Sem conexão com o CoinGecko agora (${erro}). Mostrando os últimos números.`}</Mensagem> : null}
+      {erro ? <Mensagem tipo="alerta" icone="alerta" style={{ marginBottom: t.espaco.e4 }}>Sem conexão com o CoinGecko agora. Mostrando os últimos números.</Mensagem> : null}
 
       {g ? (
         <Cartao>

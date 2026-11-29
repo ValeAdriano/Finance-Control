@@ -7,7 +7,7 @@ import * as Clipboard from "expo-clipboard";
 import { useTema } from "../tema";
 import { useEstado, rerender } from "../estado/app";
 import { Pagina } from "../casca/casca";
-import { B, Botao, Cabecalho, Cartao, Detalhes, Item, Kpi, KpiValor, Kpis, Lista, Mensagem, Pilula, Rs, Secao, T, Tabela, Valores } from "../ui/kit";
+import { B, Botao, Cabecalho, Cartao, Detalhes, Item, Kpi, KpiValor, Kpis, Lista, Mensagem, Pilula, Rs, Secao, T, Tabela, Valores, Vazio } from "../ui/kit";
 import { Seletor } from "../ui/campos";
 import { ui } from "../ui/folha";
 import { EstadoMercado } from "./comum/alertas";
@@ -208,7 +208,8 @@ export default function Irpf() {
     </Mensagem>
   );
   const cab = <Cabecalho titulo="Imposto de renda" sub="Rascunho da declaração e o imposto se resgatasse tudo hoje." direita={seletor} />;
-  if (!r) return <Pagina>{cab}{aviso}<Mensagem tipo="info" icone="info">Não foi possível montar o relatório deste ano.</Mensagem></Pagina>;
+  if (!r) return <Pagina>{cab}{aviso}<Vazio icone="info" titulo="Não foi possível montar o relatório deste ano" texto="Tente de novo ou escolha outro ano acima."
+    acao={<Botao variante="sec" onPress={() => setTick((x) => x + 1)}>Tentar de novo</Botao>} /></Pagina>;
   const tt = r.totais;
   return (
     <Pagina>

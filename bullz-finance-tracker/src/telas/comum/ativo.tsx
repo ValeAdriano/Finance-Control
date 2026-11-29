@@ -148,7 +148,7 @@ function EvolucaoPosicao({ a }: { a: any }) {
 
 export function DetalheAtivo({ a }: { a: any }) {
   const t = useTema();
-  if (a.erro) return <Mensagem tipo="alerta" icone="alerta">{a.erro}</Mensagem>;
+  if (a.erro) return <Mensagem tipo="alerta" icone="alerta">{FC.ui.traduzErro(a.erro)}</Mensagem>;
   const pos = a.posicao;
   return (
     <View>

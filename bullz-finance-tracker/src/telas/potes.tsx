@@ -54,7 +54,7 @@ export default function Potes() {
     return (
       <Pagina>{cab}
         <Lista><Vazio icone="🫙" titulo={semTabela ? "Potes ainda não disponíveis" : "Você ainda não tem potes"}
-          texto={semTabela ? "O banco desta conta ainda não tem a tabela de potes. Assim que ela for criada, esta tela passa a funcionar."
+          texto={semTabela ? "Potes ainda não está disponível na sua conta."
             : "Reserva de emergência, oportunidade, oportunidade do agro, IR a pagar e livre. Todo o saldo atual começa no livre."}
           acao={semTabela ? undefined : <Botao onPress={criar}>Criar os potes</Botao>} /></Lista>
       </Pagina>

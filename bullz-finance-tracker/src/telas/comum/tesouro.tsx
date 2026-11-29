@@ -17,7 +17,7 @@ export const tesouroMem: { dados: any; erro: string | null; carregando: boolean 
 export async function carregaTesouro(forcar = false) {
   if (tesouroMem.carregando || (tesouroMem.dados && !forcar)) return;
   tesouroMem.carregando = true; tesouroMem.erro = null;
-  try { tesouroMem.dados = await FC.mercado.tesouro(forcar); } catch (e: any) { tesouroMem.erro = String(e.message || e); } finally { tesouroMem.carregando = false; rerender(); }
+  try { tesouroMem.dados = await FC.mercado.tesouro(forcar); } catch (e: any) { console.error(e); tesouroMem.erro = String(e.message || e); } finally { tesouroMem.carregando = false; rerender(); }
 }
 
 type Indexador = "selic" | "pre" | "ipca";
@@ -117,7 +117,7 @@ export function ListaTesouro({ busca }: { busca: string }) {
   const d = tesouroMem.dados;
   if (!d) {
     return tesouroMem.erro ? (
-      <Mensagem tipo="alerta" icone="alerta">Não consegui buscar os títulos do Tesouro agora ({tesouroMem.erro}). <T style={{ color: t.cores.acento, fontWeight: "600" }} onPress={() => carregaTesouro(true)}>Tentar de novo</T></Mensagem>
+      <Mensagem tipo="alerta" icone="alerta">Não consegui buscar os títulos do Tesouro agora. <T style={{ color: t.cores.acento, fontWeight: "600" }} onPress={() => carregaTesouro(true)}>Tentar de novo</T></Mensagem>
     ) : <View style={{ minHeight: 160, alignItems: "center", justifyContent: "center" }}><Roda /></View>;
   }
   const macro = (FC.estado.mercado.universo || {}).macro || {};

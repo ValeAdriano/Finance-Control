@@ -354,7 +354,7 @@ function Regras() {
   const salvar = async () => {
     setErro(null);
     let avancado: any;
-    try { avancado = JSON.parse(json); } catch (err: any) { setErro("O JSON das faixas tem um erro: " + err.message); return; }
+    try { avancado = JSON.parse(json); } catch (err: any) { console.error(err); setErro("O JSON das faixas tem um erro. Confira vírgulas, aspas e chaves."); return; }
     const regras = {
       ...avancado,
       pesos_lentes: Object.fromEntries(["historica", "regra", "pares", "macro"].map((k) => [k, FC.lerNum(pl[k]) ?? 0])),
@@ -405,7 +405,7 @@ function UniversoRenda() {
         <Botao onPress={async () => {
           setErro(null);
           let renda: any;
-          try { renda = JSON.parse(json); if (!renda.setores) throw new Error("falta a chave “setores”"); } catch (err: any) { setErro("O JSON tem um erro: " + err.message); return; }
+          try { renda = JSON.parse(json); if (!renda.setores) throw new Error("falta a chave “setores”"); } catch (err: any) { console.error(err); setErro("O JSON tem um erro. Confira vírgulas, aspas e a chave “setores”."); return; }
           try { await FC.db.gravaPrefs({ renda }); await depoisDeMudar("Universo salvo"); } catch (err) { ui.erro(err); }
         }}>Salvar universo</Botao>
       </View>
@@ -435,7 +435,8 @@ async function restaurar() {
   const a: any = r.assets[0];
   try {
     const texto = Platform.OS === "web" && a.file ? await a.file.text() : await (await fetch(a.uri)).text();
-    const b = JSON.parse(texto);
+    let b: any;
+    try { b = JSON.parse(texto); } catch (err) { console.error(err); throw new Error("este arquivo não é um backup do Bullz"); }
     if (b.app !== "finance-control" && b.app !== "bullz") throw new Error("este arquivo não é um backup do Bullz");
     // lê o banco de novo: repetir depois de uma falha no meio não duplica
     const plano = FC.base.planoRestauracao(b, await FC.db.carregaTudo());
