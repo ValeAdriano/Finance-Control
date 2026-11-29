@@ -20,3 +20,6 @@ export function alternaSalva(n: Noticia): boolean {
   FC.local.gravar(CHAVE, itens);
   return !ja;
 }
+
+// exclusão da conta: a cópia em memória também sai
+FC.esqueceSalvas = () => useSalvas.setState({ itens: [] });

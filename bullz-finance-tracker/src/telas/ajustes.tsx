@@ -129,7 +129,7 @@ function CorpoApaga({ api }: { api: ApiFolha }) {
   const [txt, setTxt] = useState("");
   return (
     <Form>
-      <Mensagem tipo="erro" icone="alerta">Isto apaga carteira, renda fixa, aportes, agro e preferências. Não dá para desfazer — baixe um backup antes.</Mensagem>
+      <Mensagem tipo="erro" icone="alerta">Isto apaga carteira, renda fixa, aportes, ganhos, agro, preferências e histórico de patrimônio. Não dá para desfazer — baixe um backup antes.</Mensagem>
       <Campo rotulo={<>Digite <B>APAGAR</B> para confirmar</>}><Entrada valor={txt} aoMudar={setTxt} autoCapitalize="characters" accessibilityLabel="Confirmação" /></Campo>
       <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: t.espaco.e2, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.cores.linha }}>
         <Botao variante="sec" onPress={api.fechar}>Cancelar</Botao>
@@ -141,6 +141,42 @@ function CorpoApaga({ api }: { api: ApiFolha }) {
   );
 }
 const apagaTudo = () => ui.folha({ titulo: "Apagar todos os dados", corpo: (api) => <CorpoApaga api={api} /> });
+
+// ---------------------------------------------------------------- excluir a conta
+function CorpoExclui({ api, fatores }: { api: ApiFolha; fatores: any[] }) {
+  const t = useTema();
+  const [txt, setTxt] = useState("");
+  const [conf, setConf] = useState(fatores[0]?.id);
+  const [cod, setCod] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <Form>
+      <Mensagem tipo="erro" icone="alerta">Isto exclui a sua conta e todos os dados dela. Não dá para desfazer — baixe um backup antes.</Mensagem>
+      <Campo rotulo={<>Digite <B>APAGAR</B> para confirmar</>}><Entrada valor={txt} aoMudar={setTxt} autoCapitalize="characters" accessibilityLabel="Confirmação" /></Campo>
+      {fatores.length > 1 ? <Campo rotulo="Confirme com o código de"><Seletor valor={conf} aoMudar={setConf} rotuloA11y="Autenticador" opcoes={fatores.map((x: any) => ({ v: x.id, rotulo: nomeFator(x) }))} /></Campo> : null}
+      {fatores.length ? <Campo rotulo="Código de 6 dígitos"><Entrada valor={cod} aoMudar={(v) => setCod(v.replace(/\D/g, ""))} maxLength={6} keyboardType="number-pad" placeholder="000000" style={estiloCodigo} accessibilityLabel="Código" /></Campo> : null}
+      {erro ? <Mensagem tipo="erro">{erro}</Mensagem> : null}
+      <View style={{ flexDirection: "row", justifyContent: "flex-end", gap: t.espaco.e2, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.cores.linha }}>
+        <Botao variante="sec" onPress={api.fechar}>Cancelar</Botao>
+        <Botao variante="perigo" desabilitado={txt.trim() !== "APAGAR" || (fatores.length > 0 && cod.length !== 6)} onPress={async () => {
+          setErro(null);
+          try {
+            if (fatores.length) await FC.auth.verificarTotp(conf, cod);
+            await FC.excluirConta();
+            api.fechar(); ui.aviso("Conta excluída");
+          } catch (err: any) { setErro(/invalid.*code/i.test(err.message) ? "Código incorreto." : FC.ui.traduzErro(err.message)); }
+        }}>Excluir minha conta</Botao>
+      </View>
+    </Form>
+  );
+}
+// lê os fatores na hora: sem essa resposta não abre (o servidor recusaria sem o código)
+const excluiConta = async () => {
+  try {
+    const fatores = ((await FC.auth.fatores()).totp || []).filter((x: any) => x.status === "verified");
+    ui.folha({ titulo: "Excluir conta", corpo: (api) => <CorpoExclui api={api} fatores={fatores} /> });
+  } catch (err) { ui.erro(err); }
+};
 
 // ---------------------------------------------------------------- histórico mensal
 const MESES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -621,7 +657,10 @@ export default function Ajustes() {
               <Item chevron onPress={restaurar} esquerda={<Icone nome="importar" tam={22} cor={t.cores.acento} />} titulo="Restaurar backup"
                 detalhe="acrescenta o conteúdo de um backup; o que já existe fica" detalheLinhas={2} />
               <Item onPress={apagaTudo} esquerda={<Icone nome="lixo" tam={22} cor={t.cores.vermelho} />}
-                titulo={<T style={{ fontWeight: "600", fontSize: 15, color: t.cores.vermelho }}>Apagar todos os dados</T>} detalhe="a conta continua; carteira, aportes e agro somem" />
+                titulo={<T style={{ fontWeight: "600", fontSize: 15, color: t.cores.vermelho }}>Apagar todos os dados</T>} detalheLinhas={12}
+                detalhe="Apaga carteira, renda fixa, aportes, ganhos, agro, preferências e histórico de patrimônio. Não apaga a conta, o perfil, potes, movimentações, lotes, despesas, parcelamentos, eventos futuros, planos mensais, alertas, revisões nem o log." />
+              <Item onPress={excluiConta} esquerda={<Icone nome="lixo" tam={22} cor={t.cores.vermelho} />}
+                titulo={<T style={{ fontWeight: "600", fontSize: 15, color: t.cores.vermelho }}>Excluir conta</T>} detalhe="a conta e todos os dados dela deixam de existir" />
             </Lista>
           </Secao>
           <Secao titulo="Histórico mensal" sub="totais de meses anteriores ao app (ex.: anotados no Notion)"><HistoricoMensal /></Secao>

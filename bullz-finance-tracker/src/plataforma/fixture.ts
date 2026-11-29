@@ -453,6 +453,7 @@ export function instalaFixture() {
 
   const U = universo();
   Object.assign(FC.mercado, {
+    apagarConta: async () => ({ ok: true }), // nunca exclui de verdade
     universo: async () => JSON.parse(JSON.stringify(U)),
     historicos: async (itens: any[], anos = 3) => Object.fromEntries(itens.map((i) => [i.ticker, historico(i.ticker, anos)])),
     benchmarks: async () => ({ cdi: [], ibov: serie("^BVSP", 131000, 5, 0.09, 0.011) }),

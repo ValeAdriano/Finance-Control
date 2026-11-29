@@ -380,6 +380,12 @@
   }
 
   FC.mercado = {
+    // exclui a conta de quem está logado (com 2FA, a sessão precisa ser aal2)
+    async apagarConta() {
+      const d = await chama({ acao: "apagar_conta", confirmacao: "APAGAR" });
+      if (d?.erro || d?.ok !== true) throw new Error(d?.erro || "não foi possível excluir a conta");
+      return d;
+    },
     async universo(forcar = false) {
       if (!forcar) { const c = doNavegador("universo", VALIDADE.universo); if (c) return c; }
       const d = await chama({ acao: "universo", forcar });

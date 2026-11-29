@@ -301,6 +301,17 @@ FC.sair = async function () {
   useApp.setState({ fase: "login", avisoLogin: null, carregandoDados: false, admin: false });
 };
 
+// só limpa depois que o servidor confirma: se falhar, o erro sobe e nada muda
+FC.excluirConta = async function () {
+  await FC.mercado.apagarConta();
+  await FC.sair();
+  // a conta deixou de existir: nada dela fica no aparelho (no "sair" comum, fica)
+  try { Object.keys(localStorage).filter((k) => k.startsWith("fc:")).forEach((k) => localStorage.removeItem(k)); } catch (e) { console.warn(e); }
+  FC.esqueceSalvas?.();
+  FC.esqueceBloqueio?.();
+  FC.aplicaPrivado();
+};
+
 // ---------------------------------------------------------------- sessão de 7 dias
 // O login fica guardado neste aparelho e só cai depois de 7 dias SEM USO. O
 // Supabase renovaria a sessão para sempre, então o app mede o uso e, passado o

@@ -37,6 +37,9 @@ export function gravaBloqueio(p: Partial<Prefs>) {
   useBloqueio.setState(novo);
 }
 
+// exclusão da conta: volta ao padrão sem regravar a chave
+FC.esqueceBloqueio = () => useBloqueio.setState({ ligado: false, minutos: 5, travado: false, coberto: false });
+
 /** O que o aparelho oferece: nome para a tela e se dá para ligar. */
 export async function recursoDoAparelho(): Promise<{ pode: boolean; nome: string }> {
   if (!BLOQUEIO_DISPONIVEL) return { pode: false, nome: "" };
