@@ -388,7 +388,7 @@ async function exportar() {
   const { user_id: _u, ...prefs } = b.prefsBrutas || {};
   const backup = { app: "finance-control", versao: 1, gerado: new Date().toISOString(),
     ativos: limpa(b.ativos), renda_fixa: limpa(b.rendaFixa), aportes: limpa(b.aportes),
-    agro_movimentos: limpa(b.agro.movs), agro_custos: limpa(b.agro.custos), agro_pesagens: limpa(b.agro.pesagens),
+    agro_movimentos: limpa(b.agro.movsBrutos || b.agro.movs), agro_custos: limpa(b.agro.custos), agro_pesagens: limpa(b.agro.pesagens),
     ganhos: limpa(b.ganhos || []), preferencias: prefs, ...(perfilExport ? { perfil: perfilExport } : {}) };
   await FC.baixar(`finance-control-${FC.datas.hoje()}.json`, JSON.stringify(backup, null, 2));
   ui.aviso("Backup baixado");
@@ -401,17 +401,16 @@ async function restaurar() {
     const texto = Platform.OS === "web" && a.file ? await a.file.text() : await (await fetch(a.uri)).text();
     const b = JSON.parse(texto);
     if (b.app !== "finance-control" && b.app !== "bullz") throw new Error("este arquivo não é um backup do Bullz");
-    if (!(await ui.confirma(`Acrescentar ${b.ativos.length} ativo(s), ${b.aportes.length} aporte(s) e ${b.agro_movimentos.length} movimento(s) do agro?`, { botao: "Restaurar" }))) return;
-    const sem = (arr: any[], ...campos: string[]) => arr.map((x) => { const y = { ...x }; for (const c of ["id", "user_id", "criado_em", "seq", ...campos]) delete y[c]; return y; });
-    await FC.db.inserirVarios("ativos", sem(b.ativos), "user_id,ticker");
-    await FC.db.inserirVarios("renda_fixa", sem(b.renda_fixa), "user_id,nome");
-    await FC.db.inserirVarios("aportes", sem(b.aportes.filter((x: any) => x.origem)), "user_id,origem");
-    await FC.db.inserirVarios("aportes", sem(b.aportes.filter((x: any) => !x.origem)));
-    await FC.db.inserirVarios("agro_movimentos", sem(b.agro_movimentos));
-    await FC.db.inserirVarios("agro_custos", sem(b.agro_custos));
-    await FC.db.inserirVarios("agro_pesagens", sem(b.agro_pesagens));
-    if (b.ganhos) await FC.db.inserirVarios("ganhos", sem(b.ganhos));
-    if (b.preferencias) { const { atualizado_em, ...p } = b.preferencias; void atualizado_em; await FC.db.gravaPrefs(p); }
+    // lê o banco de novo: repetir depois de uma falha no meio não duplica
+    const plano = FC.base.planoRestauracao(b, await FC.db.carregaTudo());
+    if (!(await ui.confirma(plano.resumo, { botao: "Restaurar" }))) return;
+    const n = plano.inserir;
+    await FC.db.inserirVarios("ativos", n.ativos, "user_id,ticker");
+    await FC.db.inserirVarios("renda_fixa", n.renda_fixa, "user_id,nome");
+    await FC.db.inserirVarios("aportes", n.aportes.filter((x: any) => x.origem), "user_id,origem");
+    await FC.db.inserirVarios("aportes", n.aportes.filter((x: any) => !x.origem));
+    for (const t of ["agro_movimentos", "agro_custos", "agro_pesagens", "ganhos"]) await FC.db.inserirVarios(t, n[t]);
+    if (plano.preferencias) await FC.db.gravaPrefs(plano.preferencias);
     await depoisDeMudar("Backup restaurado", true);
   } catch (err) { ui.erro(err); }
 }

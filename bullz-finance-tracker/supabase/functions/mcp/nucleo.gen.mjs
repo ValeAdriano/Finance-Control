@@ -4492,7 +4492,55 @@ FC.config = {
     return estado;
   }
 
-  FC.base = { montaPrefs, itensDeMercado, juntaCvm, aplicaIndices, carrega };
+  // ---------------------------------------------------------------- restaurar backup
+  const DO_BANCO = ["id", "user_id", "criado_em", "seq"];
+  const limpa = (linha) => Object.fromEntries(Object.entries(linha).filter(([k]) => !DO_BANCO.includes(k)));
+  // vazio, nulo e false contam como coluna ausente (backup antigo x default do banco)
+  const conteudo = (linha) => JSON.stringify(Object.entries(limpa(linha)).filter(([, v]) => v != null && v !== "" && v !== false).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+  /** o que do backup ainda não está na base: mesmo id é a mesma linha (mesmo editada);
+   *  sem id igual, cada linha existente cobre uma de mesmo conteúdo */
+  function faltam(doBackup = [], daBase = [], chave) {
+    const ids = (linhas) => new Set(linhas.filter((l) => l.id != null).map((l) => String(l.id)));
+    const naBase = ids(daBase), noBackup = ids(doBackup);
+    const tem = new Map();
+    for (const l of daBase.filter((x) => !noBackup.has(String(x.id)))) tem.set(chave(l), (tem.get(chave(l)) || 0) + 1);
+    return doBackup.filter((l) => !naBase.has(String(l.id))).filter((l) => {
+      const k = chave(l), n = tem.get(k) || 0;
+      if (n) tem.set(k, n - 1);
+      return !n;
+    }).map(limpa);
+  }
+
+  function planoRestauracao(backup, base) {
+    const agro = base.agro || {};
+    // backup antigo guardava a troca já expandida (venda + compra), que o banco não aceita
+    const movs = (backup.agro_movimentos || []).filter((m) => !m.origem_troca);
+    const noBanco = new Set((agro.movsBrutos || agro.movs || []).map((m) => String(m.id)));
+    const trocas = new Set((backup.agro_movimentos || []).map((m) => m.origem_troca).filter((id) => id && !noBanco.has(String(id)))).size;
+    const inserir = {
+      ativos: faltam(backup.ativos, base.ativos, (a) => a.ticker),
+      renda_fixa: faltam(backup.renda_fixa, base.rendaFixa, (r) => r.nome),
+      // origem é única no banco
+      aportes: faltam(backup.aportes, base.aportes, (a) => a.origem || conteudo(a)),
+      agro_movimentos: faltam(movs, agro.movsBrutos || agro.movs, conteudo),
+      agro_custos: faltam(backup.agro_custos, agro.custos, conteudo),
+      agro_pesagens: faltam(backup.agro_pesagens, agro.pesagens, conteudo),
+      ganhos: faltam(backup.ganhos, base.ganhos, conteudo),
+    };
+    const { atualizado_em, user_id, ...prefs } = backup.preferencias || {};
+    const preferencias = Object.keys(prefs).length ? prefs : null;
+    const NOMES = { ativos: "ativo(s)", renda_fixa: "título(s) de renda fixa", aportes: "aporte(s)", agro_movimentos: "movimento(s) do gado",
+      agro_custos: "custo(s) do agro", agro_pesagens: "pesagem(ns)", ganhos: "ganho(s)" };
+    const resumo = [
+      "Criar: " + Object.entries(NOMES).map(([t, nome]) => `${inserir[t].length} ${nome}`).join(", ") + ". O que já existe fica.",
+      preferencias ? "As preferências atuais serão substituídas pelas do backup." : "",
+      trocas ? `${trocas} troca(s) de gado deste backup antigo não serão restauradas: relance-as no Agro.` : "",
+    ].filter(Boolean).join(" ");
+    return { inserir, preferencias, resumo };
+  }
+
+  FC.base = { montaPrefs, itensDeMercado, juntaCvm, aplicaIndices, carrega, planoRestauracao };
 })();
 
 
@@ -9581,7 +9629,12 @@ FC.config = {
     return estado;
   }
 
-  FC.configuracao = { PASSOS, NOVIDADES, estadoVazio, contaNova, feitoPeloDado, normaliza, precisaOnboarding, checklist, avanca, dispensa, reservaSugerida, carrega, salva };
+  /** ação de botão: o erro vai para o aviso em vez de virar rejeição solta */
+  function protege(fn, aoErrar) {
+    return async (...args) => { try { return await fn(...args); } catch (e) { aoErrar(e); } };
+  }
+
+  FC.configuracao = { protege, PASSOS, NOVIDADES, estadoVazio, contaNova, feitoPeloDado, normaliza, precisaOnboarding, checklist, avanca, dispensa, reservaSugerida, carrega, salva };
 })();
 
 

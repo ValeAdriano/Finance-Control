@@ -108,5 +108,10 @@
     return estado;
   }
 
-  FC.configuracao = { PASSOS, NOVIDADES, estadoVazio, contaNova, feitoPeloDado, normaliza, precisaOnboarding, checklist, avanca, dispensa, reservaSugerida, carrega, salva };
+  /** ação de botão: o erro vai para o aviso em vez de virar rejeição solta */
+  function protege(fn, aoErrar) {
+    return async (...args) => { try { return await fn(...args); } catch (e) { aoErrar(e); } };
+  }
+
+  FC.configuracao = { protege, PASSOS, NOVIDADES, estadoVazio, contaNova, feitoPeloDado, normaliza, precisaOnboarding, checklist, avanca, dispensa, reservaSugerida, carrega, salva };
 })();

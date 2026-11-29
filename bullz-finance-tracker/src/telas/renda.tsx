@@ -190,6 +190,11 @@ export default function Renda() {
     return () => clearTimeout(id);
   }, [campos]);
   const universo = e.mercado.universo;
+  // ?ticker= abre a folha uma vez por visita (no render, reabria a cada repintura)
+  useEffect(() => {
+    if (!ticker || !cfg || !universo) return;
+    detalhe(String(ticker).toUpperCase(), FC.renda.analisa(comPrecoVivo(universo.acoes), cfg, criterios));
+  }, [ticker, !!cfg, !!universo]);
   const cab = (sub: string) => <Cabecalho titulo="Renda" sub={sub} />;
   if (!cfg || !universo || !e.dados) {
     return <Pagina>{cab("Empresas de setores que não dependem de preço de commodity.")}<EstadoMercado /><View style={{ minHeight: 240, alignItems: "center", justifyContent: "center" }}><Roda /></View></Pagina>;
@@ -199,7 +204,6 @@ export default function Renda() {
   linhas.forEach((l: any) => { l.tenho = meus.has(l.ticker); });
   const blocos = FC.renda.agrupaPorSetor(linhas, cfg);
   const resumo = FC.renda.resumo(linhas);
-  if (ticker) setTimeout(() => detalhe(String(ticker).toUpperCase(), linhas), 0);
   return (
     <Pagina>
       {cab("Empresas de setores perenes — tarifa regulada, contrato longo ou spread — pelos seus quatro critérios.")}

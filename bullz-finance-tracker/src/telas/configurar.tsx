@@ -25,6 +25,8 @@ export async function estadoConfiguracao(recarregar = false) {
   return ESTADO;
 }
 async function grava(e: any) { ESTADO = e; await FC.configuracao.salva(e); }
+// botão que grava: erro vira aviso, não rejeição solta
+const protegido = (fn: () => Promise<unknown>) => FC.configuracao.protege(fn, (err: any) => ui.erro(err));
 
 // ---------------------------------------------------------------- passos
 function BoasVindas() {
@@ -53,7 +55,7 @@ function Perfil({ e, feito }: Props) {
       <Campo rotulo="Como você lida com risco?"><Segmentado valor={perfil} aoMudar={setPerfil} rotuloA11y="Perfil"
         opcoes={[{ v: "conservador", rotulo: "Conservador" }, { v: "moderado", rotulo: "Moderado" }, { v: "arrojado", rotulo: "Arrojado" }]} /></Campo>
       <Campo rotulo="Por quantos anos você pretende investir?"><Entrada valor={horizonte} aoMudar={setHorizonte} decimal accessibilityLabel="Horizonte em anos" /></Campo>
-      <Botao onPress={salvar}>Salvar e continuar</Botao>
+      <Botao onPress={protegido(salvar)}>Salvar e continuar</Botao>
     </Form>
   );
 }
@@ -70,7 +72,7 @@ function Renda({ feito }: Props) {
     if ((tipo === "pj" || tipo === "ambos") && num(pj) > 0) linhas.push({ ...base, nome: "PJ", categoria: "pj", valor: num(pj), regime, ...(num(das) > 0 ? { imposto_fixo_mensal: num(das) } : {}) });
     if (num(outra) > 0) linhas.push({ ...base, nome: "Outra renda", categoria: "aluguel", valor: num(outra) });
     if (!linhas.length) { ui.aviso("Informe ao menos um valor, ou pule este passo.", "erro"); return; }
-    for (const l of linhas) await FC.db.inserir("ganhos", l);
+    await FC.db.inserirVarios("ganhos", linhas);
     await feito();
   };
   return (
@@ -90,7 +92,7 @@ function Renda({ feito }: Props) {
         <Campo rotulo="Começa em (AAAA-MM-DD)"><Entrada valor={inicio} aoMudar={setInicio} accessibilityLabel="Início" /></Campo>
         <Campo rotulo="Termina em (opcional)"><Entrada valor={fim} aoMudar={setFim} accessibilityLabel="Fim" /></Campo>
       </LinhaCampos>
-      <Botao onPress={salvar}>Salvar e continuar</Botao>
+      <Botao onPress={protegido(salvar)}>Salvar e continuar</Botao>
     </Form>
   );
 }
@@ -104,7 +106,7 @@ function Reserva({ e, feito }: Props) {
     if (!(num(custo) > 0)) { ui.aviso("Informe o custo de vida por mês.", "erro"); return; }
     const prem = (e.base.prefsBrutas || {}).premissas || {};
     await FC.db.gravaPrefs({ premissas: { ...prem, objetivos: { ...(prem.objetivos || {}), custo_vida_mensal: num(custo), meses_reserva: num(meses) || 6 } } });
-    if (!(e.base.potes || []).length && FC.db.temTabela("potes")) for (const p of FC.potes.padroes()) await FC.db.inserir("potes", p);
+    if (!(e.base.potes || []).length && FC.db.temTabela("potes")) await FC.db.inserirVarios("potes", FC.potes.padroes());
     await feito();
   };
   return (
@@ -113,7 +115,7 @@ function Reserva({ e, feito }: Props) {
       <Campo rotulo="Quantos meses de reserva?" dica={sugerido > 6 ? `Sugestão: ${sugerido} meses, porque a renda PJ não tem 13º, férias nem FGTS.` : "Seis meses é o mínimo recomendado."}>
         <Entrada valor={meses} aoMudar={setMeses} decimal accessibilityLabel="Meses de reserva" /></Campo>
       <T v="p">Ao salvar, o Bullz cria os potes: reserva de emergência, oportunidade, oportunidade do agro, IR a pagar e livre. O saldo de hoje começa no livre.</T>
-      <Botao onPress={salvar}>Salvar e criar os potes</Botao>
+      <Botao onPress={protegido(salvar)}>Salvar e criar os potes</Botao>
     </Form>
   );
 }
@@ -134,7 +136,7 @@ function Divisao({ e, feito }: Props) {
           <T style={{ fontSize: 13, color: t.cores.ink2 }}>{`RF ${FC.fmt.num(div.rf, 0)}% · Ações ${FC.fmt.num(div.acoes, 0)}% · Cripto ${FC.fmt.num(div.cripto, 0)}%`}</T>
         </View>
       ) : <T v="p">Você define uma meta em % para cada pilar, em Ajustes. O Bullz mostra o desvio de cada um.</T>}
-      <Botao onPress={salvar}>Salvar e continuar</Botao>
+      <Botao onPress={protegido(salvar)}>Salvar e continuar</Botao>
     </Form>
   );
 }
@@ -171,7 +173,7 @@ function Agro({ e, feito }: Props) {
         <Caixinha valor={peso} aoMudar={setPeso} rotulo="Peso o gado (arroba e ganho de peso aparecem)" />
         <Caixinha valor={inclusos} aoMudar={setInclusos} rotulo="Frete e comissão já vêm no preço da compra" />
       </> : null}
-      <Botao onPress={salvar}>Salvar e continuar</Botao>
+      <Botao onPress={protegido(salvar)}>Salvar e continuar</Botao>
     </Form>
   );
 }
@@ -199,8 +201,8 @@ function Plano({ e, feito }: Props) {
       <T style={{ fontSize: 13, color: t.cores.ink2 }}>{`− impostos ${FC.fmt.brlTexto(r.impostos_previstos || 0)} · − despesas ${FC.fmt.brlTexto(r.despesas_previstas || 0)} (${r.despesas_origem || (r.contexto || {}).despesas_origem || "premissa"})`}</T>
       <Composicao partes={(r.destinos || []).filter((d: any) => d.tipo === "categoria").map((d: any) => ({ valor: d.valor, cor: COR[d.alvo] || "var(--sref)" }))} />
       <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-        <Botao onPress={() => criar(true)}>Criar e ativar</Botao>
-        <Botao variante="sec" onPress={() => criar(false)}>Deixar como rascunho</Botao>
+        <Botao onPress={protegido(() => criar(true))}>Criar e ativar</Botao>
+        <Botao variante="sec" onPress={protegido(() => criar(false))}>Deixar como rascunho</Botao>
       </View>
     </Form>
   );
@@ -210,7 +212,7 @@ function Alertas({ e, feito }: Props) {
   const sug = FC.alertasPreco.sugereEmpates(e.dados, e.base.alertasPreco || []);
   const [marcados, setMarcados] = useState<string[]>(sug.map((s: any) => s.ticker));
   const criar = async () => {
-    if (FC.db.temTabela("alertas_preco")) for (const tk of marcados) await FC.db.inserir("alertas_preco", { ticker: tk, condicao: "empate", valor: null, ligado: true });
+    if (FC.db.temTabela("alertas_preco")) await FC.db.inserirVarios("alertas_preco", marcados.map((tk) => ({ ticker: tk, condicao: "empate", valor: null, ligado: true })));
     await feito();
   };
   if (!sug.length) return <Form><T v="p">Nenhuma posição no prejuízo agora. Quando houver, dá para criar alertas de empate na tela de Alertas.</T><Botao onPress={feito}>Continuar</Botao></Form>;
@@ -221,7 +223,7 @@ function Alertas({ e, feito }: Props) {
         <Caixinha key={s.ticker} valor={marcados.includes(s.ticker)} aoMudar={(v) => setMarcados(v ? [...marcados, s.ticker] : marcados.filter((x) => x !== s.ticker))}
           rotulo={`${s.ticker}: hoje ${FC.fmt.brlTexto(s.preco)}, médio ${FC.fmt.brlTexto(s.preco_medio)} (falta ${FC.fmt.num(s.alta_necessaria_pct, 1)}%)`} />
       ))}
-      <Botao onPress={criar}>Criar os alertas</Botao>
+      <Botao onPress={protegido(criar)}>Criar os alertas</Botao>
     </Form>
   );
 }
@@ -289,8 +291,8 @@ export function ChecklistConfiguracao() {
         {c.itens.map((x: any) => (
           <Item key={x.id} titulo={<T style={{ fontWeight: "600" }}>{x.titulo}</T>} detalhe={x.resumo}
             direita={<View style={{ flexDirection: "row", gap: 6 }}>
-              <Botao pequeno onPress={() => abre(x.id)}>Configurar</Botao>
-              <Botao pequeno variante="texto" onPress={() => dispensa(x.id)}>Dispensar</Botao>
+              <Botao pequeno onPress={protegido(() => abre(x.id))}>Configurar</Botao>
+              <Botao pequeno variante="texto" onPress={protegido(() => dispensa(x.id))}>Dispensar</Botao>
             </View>} />
         ))}
       </Lista>
