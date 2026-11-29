@@ -124,7 +124,7 @@ function CorpoConvite({ revisao, restantes }: { revisao: boolean; restantes: num
 function abre({ origem = "cadastro", inicial = {}, irPara = null }: { origem?: string; inicial?: any; irPara?: string | null } = {}) {
   if (aberto) return;
   aberto = true;
-  telaCheia((api) => <Questionario origem={origem} inicial={inicial} irPara={irPara} api={api} />);
+  telaCheia((api) => <Questionario origem={origem} inicial={inicial} irPara={irPara} api={api} />, { aoFechar: () => { aberto = false; } });
 }
 
 function Questionario({ origem, inicial, irPara, api }: { origem: string; inicial: any; irPara: string | null; api: ApiFolha }) {

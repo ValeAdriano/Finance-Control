@@ -66,5 +66,15 @@
       .map((a) => ({ ticker: a.ticker, condicao: "empate", preco: a.preco, preco_medio: a.posicao.preco_medio, alta_necessaria_pct: (a.posicao.preco_medio / a.preco - 1) * 100 }));
   }
 
-  FC.alertasPreco = { empate, dispara, avalia, texto, revisoesDoDia, sugereEmpates };
+  /** linha de um alerta novo, nas restrições da tabela alertas_preco */
+  function novo({ ticker, condicao, valor }) {
+    const tk = String(ticker || "").trim().toUpperCase();
+    if (tk.length < 2 || tk.length > 20) throw new Error("Informe o código do ativo.");
+    if (!["acima", "abaixo", "empate"].includes(condicao)) throw new Error("Escolha a condição do alerta.");
+    const v = condicao === "empate" ? null : Number(valor);
+    if (v !== null && !(v > 0 && isFinite(v))) throw new Error("Informe um preço maior que zero.");
+    return { ticker: tk, condicao, valor: v, ligado: true };
+  }
+
+  FC.alertasPreco = { empate, dispara, avalia, texto, revisoesDoDia, sugereEmpates, novo };
 })();

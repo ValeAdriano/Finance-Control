@@ -7,7 +7,7 @@ import { useTema } from "../../tema";
 import { Ajuda, B, Cartao, Detalhes, Item, Kpi, Kpis, Lista, Mensagem, Rs, T } from "../../ui/kit";
 import { Caixinha, Campo, CampoData, Entrada, Form, LinhaCampos, Segmentado, Seletor } from "../../ui/campos";
 import { Icone, type NomeIcone } from "../../ui/icone";
-import { folhaForm, ui } from "../../ui/folha";
+import { folhaForm, sujo, ui, useSujo } from "../../ui/folha";
 import { depoisDeMudar } from "../comum/dados";
 import FC from "../../nucleo";
 
@@ -125,6 +125,7 @@ function FormMovimento({ tipo, item, novo, defineSalvar, api }: { tipo: string; 
   const [lote, setLote] = useState(item.lote || "");
   const [contra, setContra] = useState(item.contraparte || "");
   const [obs, setObs] = useState(item.observacao || "");
+  useSujo(api, [data, cat, dest, cabTxt, pesoTxt, modo, parrTxt, pcabTxt, totTxt, despTxt, rv, reinvTxt, faz, lote, contra, obs]);
   const rend = Number(cfg.rendimento_carcaca) || 52;
   const cab = FC.lerNum(cabTxt), peso = FC.lerNum(pesoTxt), desp = FC.lerNum(despTxt) || 0;
   const outros = (FC.estado.base.agro.movs || []).filter((m: any) => m.id !== item.id);
@@ -297,6 +298,7 @@ export function formMovimento(tipo: string, item?: any, op: OpcoesForm = {}) {
   const tp = it.tipo;
   folhaForm({
     titulo: (novo ? "" : "Editar · ") + FC.TIPOS_MOV[tp].nome,
+    sujo,
     corpo: (api, defineSalvar) => <FormMovimento tipo={tp} item={it} novo={novo} defineSalvar={defineSalvar} api={api} />,
     apagar: novo ? undefined : async (api) => {
       if (!(await ui.confirma("Excluir este lançamento? O rebanho e o resultado são recalculados.", { botao: "Excluir", perigo: true }))) return;
@@ -314,6 +316,7 @@ function FormCusto({ item, novo, defineSalvar, api }: any) {
   const [desc, setDesc] = useState(item.descricao || "");
   const [faz, setFaz] = useState(item.fazenda || "");
   const [lote, setLote] = useState(item.lote || "");
+  useSujo(api, [data, cat, valor, desc, faz, lote]);
   defineSalvar(async () => {
     const v = FC.lerNum(valor);
     if (!(v > 0)) { ui.aviso("Informe o valor.", "erro"); return; }
@@ -348,6 +351,7 @@ export function formCusto(item?: any, op: OpcoesForm = {}) {
   const it = !item ? { data: FC.datas.hoje(), categoria: "nutricao", fazenda: u.fazenda || "", lote: u.lote || "" } : op.copia ? { ...item, id: undefined, data: FC.datas.hoje() } : item;
   folhaForm({
     titulo: novo ? "Novo custo" : "Editar custo",
+    sujo,
     corpo: (api, d) => <FormCusto item={it} novo={novo} defineSalvar={d} api={api} />,
     apagar: novo ? undefined : async (api) => {
       if (!(await ui.confirma("Excluir este custo?", { botao: "Excluir", perigo: true }))) return;
@@ -366,6 +370,7 @@ function FormPesagem({ item, novo, defineSalvar, api }: any) {
   const [lote, setLote] = useState(item.lote || "");
   const [faz, setFaz] = useState(item.fazenda || "");
   const [obs, setObs] = useState(item.observacao || "");
+  useSujo(api, [data, cat, cab, peso, lote, faz, obs]);
   defineSalvar(async () => {
     const linha = { data, categoria: cat, cabecas: Math.round(FC.lerNum(cab) || 0), peso_medio_kg: FC.lerNum(peso), lote: lote || null, fazenda: faz || null, observacao: obs || "" };
     if (!(linha.cabecas > 0 && linha.peso_medio_kg > 0)) { ui.aviso("Informe cabeças e peso médio.", "erro"); return; }
@@ -399,6 +404,7 @@ export function formPesagem(item?: any, op: OpcoesForm = {}) {
   const it = !item ? { data: FC.datas.hoje(), categoria: u.categoria || "boi_magro", fazenda: u.fazenda || "", lote: u.lote || "", ...(op.padrao || {}) } : op.copia ? { ...item, id: undefined, data: FC.datas.hoje() } : item;
   folhaForm({
     titulo: novo ? "Nova pesagem" : "Editar pesagem",
+    sujo,
     corpo: (api, d) => <FormPesagem item={it} novo={novo} defineSalvar={d} api={api} />,
     apagar: novo ? undefined : async (api) => {
       if (!(await ui.confirma("Excluir esta pesagem?", { botao: "Excluir", perigo: true }))) return;
@@ -417,6 +423,7 @@ function FormCotacao({ defineSalvar, api }: any) {
   const [data, setData] = useState(cfg.data_cotacao || FC.datas.hoje());
   const [porArr, setPorArr] = useState<Record<string, string>>(Object.fromEntries(Object.entries(cfg.arroba_por_categoria || {}).map(([k, v]) => [k, String(v).replace(".", ",")])));
   const [porCab, setPorCab] = useState<Record<string, string>>(Object.fromEntries(Object.entries(cfg.valor_cabeca_por_categoria || {}).map(([k, v]) => [k, String(v).replace(".", ",")])));
+  useSujo(api, [custo, arr, rend, data, porArr, porCab]);
   defineSalvar(async () => {
     const pa: any = {}, pc: any = {};
     for (const k of Object.keys(FC.CATEGORIAS_GADO)) {
@@ -490,6 +497,6 @@ function FormCotacao({ defineSalvar, api }: any) {
   );
 }
 export function formCotacao() {
-  folhaForm({ titulo: "Cotação e avaliação do rebanho", corpo: (api, d) => <FormCotacao defineSalvar={d} api={api} /> });
+  folhaForm({ titulo: "Cotação e avaliação do rebanho", sujo, corpo: (api, d) => <FormCotacao defineSalvar={d} api={api} /> });
 }
 

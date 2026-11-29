@@ -525,7 +525,8 @@ export function Lista({ children, style }: { children: React.ReactNode; style?: 
   );
 }
 
-export function Item({ esquerda, titulo, detalhe, valores, direita, chevron, onPress, onLongPress, children, alinhar = "center", detalheLinhas = 1 }: {
+export function Item({ esquerda, titulo, detalhe, valores, direita, chevron, onPress, onLongPress, children, alinhar = "center", detalheLinhas = 1, rotuloA11y }: {
+  rotuloA11y?: string;
   esquerda?: React.ReactNode; titulo?: React.ReactNode; detalhe?: React.ReactNode; valores?: React.ReactNode; direita?: React.ReactNode;
   chevron?: boolean; onPress?: () => void; children?: React.ReactNode; alinhar?: ViewStyle["alignItems"]; detalheLinhas?: number;
   /** tocar e segurar: atalho para ações rápidas (vibra ao abrir) */
@@ -556,7 +557,7 @@ export function Item({ esquerda, titulo, detalhe, valores, direita, chevron, onP
   const estilo: ViewStyle = { flexDirection: "row", alignItems: alinhar, gap: t.espaco.e3, paddingVertical: estreito ? 12 : 14, paddingHorizontal: estreito ? 14 : t.espaco.e4, minHeight: 60 };
   if (!onPress) return <View style={estilo}>{miolo}</View>;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" delayLongPress={420}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={rotuloA11y} delayLongPress={420}
       onLongPress={onLongPress ? () => { vibra.leve(); if (Platform.OS === "web") segurou.current = true; else onLongPress(); } : undefined}
       // no navegador, o clique que vem ao soltar o dedo cairia na folha recém-aberta: abre ao soltar
       onPressOut={onLongPress ? () => { if (segurou.current) { segurou.current = false; setTimeout(onLongPress, 60); } } : undefined}

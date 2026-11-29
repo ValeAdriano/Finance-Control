@@ -12,7 +12,7 @@ import {
 } from "../ui/kit";
 import { Campo, CampoData, Entrada, Form, LinhaCampos, Segmentado, Seletor } from "../ui/campos";
 import { Icone } from "../ui/icone";
-import { ui, type ApiFolha } from "../ui/folha";
+import { folhaForm, sujo, ui, useSujo, type ApiFolha } from "../ui/folha";
 import { abreAtivo } from "./comum/ativo";
 import { acharAtivo, adivinhaClasse, aportadoRf, depoisDeMudar } from "./comum/dados";
 import { UsoDoCaixa, useUsoDoCaixa } from "./comum/caixa-proventos";
@@ -431,6 +431,44 @@ async function exclui(a: any) {
   try { await FC.db.apagar("aportes", a.id); await depoisDeMudar("Lançamento excluído"); } catch (e) { ui.erro(e); }
 }
 
+function FormEditar({ a, api, defineSalvar }: { a: any; api: ApiFolha; defineSalvar: (fn: () => any) => void }) {
+  const txt = (v: any) => (ok(v) ? Math.abs(Number(v)).toFixed(8).replace(/\.?0+$/, "").replace(".", ",") : "");
+  const [data, setData] = useState<string>(a.data);
+  const [valor, setValor] = useState(txt(a.valor ?? (a.quantidade || 0) * (a.preco || 0)));
+  const [qtd, setQtd] = useState(txt(a.quantidade));
+  const [obs, setObs] = useState<string>(a.observacao || "");
+  useSujo(api, [data, valor, qtd, obs]);
+  defineSalvar(async () => {
+    try {
+      const patch = FC.movimentos.editaAporte(a, { data, valor: FC.lerNum(valor), quantidade: FC.lerNum(qtd), observacao: obs });
+      const at = patch.quantidade < 0 && !a.historico ? acharAtivo(a.ticker) : null;
+      // a posição de hoje já desconta esta venda: devolve a própria linha antes de comparar
+      const tem = at ? (at.posicao?.quantidade || 0) - Math.min(0, a.quantidade) : 0;
+      if (at && -patch.quantidade > tem + 1e-9) {
+        if (!(await ui.confirma(`Você tem ${FC.fmt.qtd(tem)} ${FC.unidade(at, 2)} registrados e está vendendo ${FC.fmt.qtd(-patch.quantidade)}. Registrar mesmo assim?`, { botao: "Registrar" }))) return;
+      }
+      await FC.db.atualizar("aportes", a.id, patch);
+      api.fechar();
+      await depoisDeMudar("Lançamento atualizado", true);
+    } catch (e) { ui.erro(e); }
+  });
+  return (
+    <Form>
+      <LinhaCampos>
+        <Campo rotulo="Valor (R$)"><Entrada valor={valor} aoMudar={setValor} decimal placeholder="0,00" accessibilityLabel="Valor" /></Campo>
+        {a.tipo === "ativo" ? <Campo rotulo="Quantidade"><Entrada valor={qtd} aoMudar={setQtd} decimal placeholder="0" accessibilityLabel="Quantidade" /></Campo> : null}
+      </LinhaCampos>
+      <Campo rotulo="Data"><CampoData valor={data} aoMudar={setData} rotuloA11y="Data" /></Campo>
+      <Campo rotulo="Observação"><Entrada valor={obs} aoMudar={setObs} maxLength={160} autoCapitalize="sentences" accessibilityLabel="Observação" /></Campo>
+    </Form>
+  );
+}
+function edita(a: any) {
+  if (a.movimento_interno_id) { ui.aviso("Este lançamento é de um movimento interno e não pode ser editado sozinho.", "erro"); return; }
+  folhaForm({ titulo: `Editar lançamento · ${a.tipo === "caixa" ? a.titulo : a.ticker}`, sujo,
+    corpo: (api, d) => <FormEditar a={a} api={api} defineSalvar={d} /> });
+}
+
 function Historico() {
   const t = useTema();
   const [filtro, setFiltro] = useState(mem.filtroHist);
@@ -454,7 +492,8 @@ function Historico() {
     const rot = doCaixa > 0 ? "Reinvestimento" : a.tipo === "provento" ? "Provento" : a.tipo === "caixa" ? (a.valor < 0 ? "Resgate" : "Renda fixa") : a.venda || a.quantidade < 0 ? "Venda" : "Compra";
     const partes = doCaixa > 0 ? `${FC.fmt.brlTexto(doCaixa)} dos proventos + ${FC.fmt.brlTexto(Math.max(0, a.valor - doCaixa))} novo` : "";
     linhas.push(
-      <Desliza key={a.id} acoes={[{ rotulo: "Excluir", perigo: true, aoTocar: () => exclui(a) }]}><Item
+      <Desliza key={a.id} acoes={[{ rotulo: "Excluir", perigo: true, aoTocar: () => exclui(a) }]}><View style={{ flexDirection: "row", alignItems: "center" }}><View style={{ flex: 1, minWidth: 0 }}><Item
+        onPress={() => edita(a)} rotuloA11y={`Editar ${rot} de ${a.tipo === "caixa" ? a.titulo : a.ticker}, ${FC.datas.br(a.data)}, ${FC.local.ler("privado", false) ? "valor oculto" : FC.fmt.brlTexto(a.valor)}`}
         esquerda={<View style={{ width: 44, alignItems: "center" }}>
           <T style={{ fontSize: 17, lineHeight: 18, fontWeight: "600" }}>{a.data.slice(8, 10)}</T>
           <T style={{ fontSize: 12.5, color: t.cores.ink3 }}>{FC.datas.mesAno(a.data).split("/")[0]}</T>
@@ -463,7 +502,9 @@ function Historico() {
           <T style={{ fontWeight: "600", fontSize: 15 }} numberOfLines={1}>{a.tipo === "caixa" ? a.titulo : a.ticker}</T><Pilula cor={cor}>{rot}</Pilula></View>}
         detalhe={`${a.tipo === "ativo" ? `${FC.fmt.qtd(Math.abs(a.quantidade))} × ${FC.fmt.preco(a.preco)}` : ""}${a.observacao ? (a.tipo === "ativo" ? " · " : "") + a.observacao : ""}${a.historico ? " · só na curva" : ""}${partes ? " · " + partes : ""}`}
         valores={<Rs cls={a.tipo === "provento" ? "pos" : null} style={{ fontWeight: "600", fontSize: 15 }}>{FC.fmt.brlTexto(a.valor)}</Rs>}
-        direita={<BotaoIcone nome="lixo" tam={17} rotulo="Excluir lançamento" onPress={() => exclui(a)} />} /></Desliza>,
+        /></View>
+        {/* fora da linha tocável: botão dentro de botão some para o leitor de tela */}
+        <BotaoIcone nome="lixo" tam={17} rotulo="Excluir lançamento" onPress={() => exclui(a)} style={{ marginRight: 8 }} /></View></Desliza>,
     );
   }
   return (

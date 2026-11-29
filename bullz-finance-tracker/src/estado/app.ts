@@ -271,6 +271,7 @@ FC.rerender = async () => { rerender(); };
 
 // ---------------------------------------------------------------- sair
 function limpaSessaoLocal() {
+  FC.ui?.fechaFolhas?.();
   estado.admin = false;
   estado.adminVerificado = false;
   estado.base = null; estado.dados = null; estado.perfil = null;

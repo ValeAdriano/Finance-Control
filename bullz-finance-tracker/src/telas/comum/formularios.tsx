@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useTema } from "../../tema";
 import { Botao, Mensagem, T } from "../../ui/kit";
 import { Campo, CampoData, Entrada, Form, Interruptor, LinhaCampos, Seletor } from "../../ui/campos";
-import { ui, type ApiFolha } from "../../ui/folha";
+import { sujo, ui, useSujo, type ApiFolha } from "../../ui/folha";
 import { depoisDeMudar, gravaInfoTitulo } from "./dados";
 import { TabelaLotesRF } from "./rentab";
 import FC from "../../nucleo";
@@ -23,6 +23,7 @@ function FormAtivo({ item, novo, api }: { item: any; novo: boolean; api: ApiFolh
   const [pm, setPm] = useState(numTxt(item.preco_medio));
   const [desde, setDesde] = useState(item.data_base || (item.criado_em ? String(item.criado_em).slice(0, 10) : ""));
   const [erro, setErro] = useState<string | null>(null);
+  useSujo(api, [ticker, lista, classe, pilar, qtd, pm, desde]);
   const cripto = classe === "cripto";
   const watch = lista === "watchlist";
 
@@ -87,6 +88,7 @@ export function formAtivo(item?: any) {
   const it = item || { lista: "carteira", classe: "acao_br", pilar: "acoes", quantidade: 0 };
   ui.folha({
     titulo: novo ? "Novo ativo" : "Editar " + it.ticker,
+    sujo,
     corpo: (api) => <FormAtivo item={it} novo={novo} api={api} />,
     rodape: (api) => (
       <>
@@ -127,6 +129,7 @@ function FormRF({ item, novo, api }: { item: any; novo: boolean; api: ApiFolha }
   const [isentoMexido, setIsentoMexido] = useState(info.isento != null);
   const [reserva, setReserva] = useState(!!info.reserva);
   const [erro, setErro] = useState<string | null>(null);
+  useSujo(api, [nome, tipo, taxa, valor, ini, atual, atualEm, venc, pilar, inst, isento, reserva]);
 
   const salvar = async () => {
     const linha: any = { nome: nome.trim(), tipo, taxa: FC.lerNum(taxa), valor_aplicado: FC.lerNum(valor) || 0,
@@ -207,6 +210,7 @@ export function formRendaFixa(item?: any) {
   const it = item || { tipo: "cdi", pilar: "caixa" };
   ui.folha({
     titulo: novo ? "Novo título de renda fixa" : "Editar título",
+    sujo,
     corpo: (api) => <FormRF item={it} novo={novo} api={api} />,
     rodape: (api) => (
       <>

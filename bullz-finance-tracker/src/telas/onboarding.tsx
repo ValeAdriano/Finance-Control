@@ -420,7 +420,7 @@ let aberto = false;
 function abre() {
   if (aberto) return;
   aberto = true;
-  telaCheia((api) => <Apresentacao api={api} />, { fundo: "transparent" });
+  telaCheia((api) => <Apresentacao api={api} />, { fundo: "transparent", aoFechar: () => { aberto = false; } });
 }
 FC.onboarding = {
   precisa() { const u = FC.auth.usuario; return !!u && !((u.user_metadata || {}).onboarding_visto); },

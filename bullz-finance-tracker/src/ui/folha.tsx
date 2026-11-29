@@ -1,6 +1,7 @@
 /* Folha, aviso e confirmação — a mesma API do FC.ui do site.
  *
- *   ui.folha({ titulo, corpo, rodape, larga, aoFechar }) → { fechar }
+ *   ui.folha({ titulo, corpo, rodape, larga, aoFechar, sujo }) → { fechar, tentaFechar }
+ *   (gestos usam tentaFechar, que pergunta antes se `sujo`; fechar() fecha direto)
  *   ui.aviso(texto, "ok" | "erro")
  *   ui.erro(e)
  *   ui.confirma(texto, { titulo, botao, perigo }) → Promise<boolean>
@@ -24,6 +25,7 @@ import FC from "../nucleo";
 import { vibra } from "../plataforma/vibra";
 
 export interface ApiFolha { fechar: () => void; id: number }
+type ApiGesto = ApiFolha & { tentaFechar: () => Promise<void> };
 type Conteudo = React.ReactNode | ((api: ApiFolha) => React.ReactNode);
 export interface OpcoesFolha {
   titulo?: string;
@@ -31,17 +33,25 @@ export interface OpcoesFolha {
   rodape?: Conteudo;
   larga?: boolean;
   aoFechar?: () => void;
+  /** há alteração não salva? */
+  sujo?: (api: ApiFolha) => boolean;
 }
-interface FolhaAberta extends OpcoesFolha { id: number; fechando: boolean; api: ApiFolha }
+interface FolhaAberta extends OpcoesFolha { id: number; fechando: boolean; api: ApiGesto }
 interface Aviso { id: number; texto: string; tipo: "ok" | "erro"; saindo: boolean }
 
 const useFolhas = create<{ folhas: FolhaAberta[]; avisos: Aviso[] }>(() => ({ folhas: [], avisos: [] }));
 let seq = 0;
 
-function folha(op: OpcoesFolha): ApiFolha {
+function folha(op: OpcoesFolha): ApiGesto {
   const id = ++seq;
-  const api: ApiFolha = {
+  const api: ApiGesto = {
     id,
+    tentaFechar: async () => {
+      const f = useFolhas.getState().folhas.find((x) => x.id === id);
+      if (!f || f.fechando) return;
+      if (op.sujo?.(api) && !(await confirma("Descartar o que você alterou?", { botao: "Descartar", perigo: true }))) return;
+      api.fechar();
+    },
     fechar: () => {
       const f = useFolhas.getState().folhas.find((x) => x.id === id);
       if (!f || f.fechando) return;
@@ -96,9 +106,24 @@ function confirma(texto: React.ReactNode, { titulo = "Confirmar", botao = "Confi
 /** botão com estado de carregando enquanto a promessa roda (no app, o Botao já faz isso) */
 async function ocupadoFn<R>(_botao: any, fn: () => Promise<R>): Promise<R> { return fn(); }
 
+// formulários: alterado = os campos diferem dos que a folha abriu
+const alterados = new Set<number>();
+export const sujo = (api: ApiFolha) => alterados.has(api.id);
+export function useSujo(api: ApiFolha, campos: unknown[]) {
+  const agora = JSON.stringify(campos);
+  const inicial = useRef(agora);
+  if (agora === inicial.current) alterados.delete(api.id); else alterados.add(api.id);
+}
+
+/** sair da conta: fecha folhas e telas cheias, sem perguntar */
+function fechaFolhas() {
+  useFolhas.getState().folhas.forEach((f) => f.api.fechar());
+  useTelas.getState().telas.forEach((tc) => tc.api.fechar());
+}
+
 export const ui = { folha, aviso, erro, confirma, ocupado: ocupadoFn, traduzErro: (m: string) => FC.ui.traduzErro(m) };
 // o código compartilhado chama FC.ui.* — passa a cair na versão do app
-Object.assign(FC.ui, { folha, aviso, erro, confirma, ocupado: ocupadoFn });
+Object.assign(FC.ui, { folha, aviso, erro, confirma, ocupado: ocupadoFn, fechaFolhas });
 
 // ---------------------------------------------------------------- host
 function UmaFolha({ f, topo }: { f: FolhaAberta; topo: boolean }) {
@@ -132,7 +157,7 @@ function UmaFolha({ f, topo }: { f: FolhaAberta; topo: boolean }) {
   // Esc fecha a folha de cima (web)
   useEffect(() => {
     if (Platform.OS !== "web" || !topo) return;
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") f.api.fechar(); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") f.api.tentaFechar(); };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [topo, f.api]);
@@ -149,7 +174,7 @@ function UmaFolha({ f, topo }: { f: FolhaAberta; topo: boolean }) {
       if (p !== passou.current) { passou.current = p; if (p) vibra.leve(); }
     },
     onPanResponderRelease: (_e: any, g: any) => {
-      if (fechaAoSoltar(g)) f.api.fechar();
+      if (fechaAoSoltar(g)) f.api.tentaFechar();
       Animated.spring(arraste, { toValue: 0, damping: 26, stiffness: 260, useNativeDriver: nd }).start();
     },
     onPanResponderTerminate: () => { Animated.spring(arraste, { toValue: 0, damping: 26, stiffness: 260, useNativeDriver: nd }).start(); },
@@ -173,11 +198,11 @@ function UmaFolha({ f, topo }: { f: FolhaAberta; topo: boolean }) {
     : [{ translateY: prog.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: prog.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }];
 
   return (
-    <Modal transparent visible animationType="none" onRequestClose={f.api.fechar} statusBarTranslucent>
+    <Modal transparent visible animationType="none" onRequestClose={f.api.tentaFechar} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: estreito ? "flex-end" : "center", padding: estreito ? 0 : t.espaco.e4 }}>
           <Animated.View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.cores.veu, opacity: fundo }}>
-            <Pressable style={{ flex: 1 }} onPress={() => { if (Date.now() - abriu.current > 400) f.api.fechar(); }} accessibilityLabel="Fechar" />
+            <Pressable style={{ flex: 1 }} onPress={() => { if (Date.now() - abriu.current > 400) f.api.tentaFechar(); }} accessibilityLabel="Fechar" />
           </Animated.View>
           <Animated.View accessibilityViewIsModal accessibilityLabel={f.titulo}
             style={[{
@@ -194,7 +219,7 @@ function UmaFolha({ f, topo }: { f: FolhaAberta; topo: boolean }) {
             ) : null}
             <View {...(estreito ? puxaTitulo.panHandlers : null)} style={{ flexDirection: "row", alignItems: "center", gap: t.espaco.e3, paddingTop: 18, paddingHorizontal: t.espaco.e4, paddingBottom: 12 }}>
               <T style={{ fontSize: 19, fontWeight: "600", flex: 1 }} accessibilityRole="header" numberOfLines={2}>{f.titulo || ""}</T>
-              <Pressable onPress={f.api.fechar} accessibilityRole="button" accessibilityLabel="Fechar"
+              <Pressable onPress={f.api.tentaFechar} accessibilityRole="button" hitSlop={7} accessibilityLabel="Fechar"
                 style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.cores.campo, alignItems: "center", justifyContent: "center" }}>
                 <Icone nome="fechar" tam={16} cor={t.cores.ink2} />
               </Pressable>
@@ -263,8 +288,8 @@ export function HostFolhas() {
 const acoesForm = new Map<number, () => any>();
 /** Folha de formulário com Cancelar/Salvar (e Excluir, se `apagar`). O corpo
  * registra a ação de salvar com `defineSalvar(fn)` a cada render. */
-export function folhaForm({ titulo, larga, corpo, salvar = "Salvar", apagar, rotuloApagar = "Excluir", cancelar = "Cancelar", aoFechar }: {
-  titulo: string; larga?: boolean; salvar?: string; rotuloApagar?: string; cancelar?: string; aoFechar?: () => void;
+export function folhaForm({ titulo, larga, corpo, salvar = "Salvar", apagar, rotuloApagar = "Excluir", cancelar = "Cancelar", aoFechar, sujo }: {
+  titulo: string; larga?: boolean; salvar?: string; rotuloApagar?: string; cancelar?: string; aoFechar?: () => void; sujo?: OpcoesFolha["sujo"];
   corpo: (api: ApiFolha, defineSalvar: (fn: () => any) => void) => React.ReactNode;
   apagar?: (api: ApiFolha) => any;
 }) {
@@ -278,34 +303,35 @@ export function folhaForm({ titulo, larga, corpo, salvar = "Salvar", apagar, rot
         <Botao onPress={() => acoesForm.get(api.id)?.()}>{salvar}</Botao>
       </>
     ),
-    aoFechar,
+    aoFechar, sujo,
   });
 }
 
 // ---------------------------------------------------------------- tela cheia
-interface TelaCheiaAberta { id: number; render: (api: ApiFolha) => React.ReactNode; fechando: boolean; api: ApiFolha; fundo?: string }
+interface TelaCheiaAberta { aoFechar?: () => void; id: number; render: (api: ApiFolha) => React.ReactNode; fechando: boolean; api: ApiFolha; fundo?: string }
 const useTelas = create<{ telas: TelaCheiaAberta[] }>(() => ({ telas: [] }));
 /** Camada em tela cheia (questionário do perfil, apresentação, retrospectiva). */
-export function telaCheia(render: (api: ApiFolha) => React.ReactNode, { fundo }: { fundo?: string } = {}): ApiFolha {
+export function telaCheia(render: (api: ApiFolha) => React.ReactNode, { fundo, aoFechar }: { fundo?: string; aoFechar?: () => void } = {}): ApiFolha {
   const id = ++seq;
   const api: ApiFolha = {
     id,
     fechar: () => useTelas.setState((s) => ({ telas: s.telas.map((x) => (x.id === id ? { ...x, fechando: true } : x)) })),
   };
   ocupado.folhas++;
-  useTelas.setState((s) => ({ telas: [...s.telas, { id, render, fechando: false, api, fundo }] }));
+  useTelas.setState((s) => ({ telas: [...s.telas, { id, render, fechando: false, api, fundo, aoFechar }] }));
   return api;
 }
 function UmaTela({ tc }: { tc: TelaCheiaAberta }) {
+  const { aoFechar } = tc;
   const t = useTema();
   useApp((s) => s.versao);
   const op = useRef(new Animated.Value(0)).current;
   const nd = Platform.OS !== "web";
   useEffect(() => {
     Animated.timing(op, { toValue: tc.fechando ? 0 : 1, duration: tc.fechando ? 260 : 280, easing: Easing.bezier(0.25, 0.1, 0.25, 1), useNativeDriver: nd }).start(() => {
-      if (tc.fechando) { ocupado.folhas = Math.max(0, ocupado.folhas - 1); useTelas.setState((s) => ({ telas: s.telas.filter((x) => x.id !== tc.id) })); }
+      if (tc.fechando) { ocupado.folhas = Math.max(0, ocupado.folhas - 1); useTelas.setState((s) => ({ telas: s.telas.filter((x) => x.id !== tc.id) })); aoFechar?.(); }
     });
-  }, [tc.fechando, tc.id, op, nd]);
+  }, [tc.fechando, tc.id, aoFechar, op, nd]);
   return (
     <Modal transparent visible animationType="none" onRequestClose={tc.api.fechar} statusBarTranslucent>
       <Animated.View style={{ flex: 1, backgroundColor: tc.fundo || t.cores.bg, opacity: op }}>{tc.render(tc.api)}</Animated.View>

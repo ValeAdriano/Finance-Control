@@ -1713,6 +1713,12 @@ FC.config = {
   }
 
   FC.mercado = {
+    // exclui a conta de quem está logado (com 2FA, a sessão precisa ser aal2)
+    async apagarConta() {
+      const d = await chama({ acao: "apagar_conta", confirmacao: "APAGAR" });
+      if (d?.erro || d?.ok !== true) throw new Error(d?.erro || "não foi possível excluir a conta");
+      return d;
+    },
     async universo(forcar = false) {
       if (!forcar) { const c = doNavegador("universo", VALIDADE.universo); if (c) return c; }
       const d = await chama({ acao: "universo", forcar });
@@ -1883,12 +1889,15 @@ FC.config = {
   // banda: {inf:[[x,y]], sup:[[x,y]], classe?} ou uma lista delas (leque)
   // alvo: {valor, rotulo} — linha horizontal tracejada (fica de fora se
   // estiver longe demais dos dados para não achatar o gráfico)
+  // ~6,5 px por caractere em 11 px (5,5 em 10 px) + 8 px até a linha de grade
+  const margemY = (rotulos, px = 6.5) => Math.ceil(Math.max(...rotulos.map((r) => String(r).length)) * px) + 8;
+
   function linhas({ series, banda, alvo, altura = 260, y = "brl", x = "data", zero = false, degrau = false, privado = true }) {
     const bandas = !banda ? [] : Array.isArray(banda) ? banda.filter(Boolean) : [banda];
     const validas = series.filter((s) => s.pontos && s.pontos.length > 1);
     if (!validas.length) return html`<p class="texto-p">Ainda não há dados suficientes para o gráfico.</p>`;
     return marcador(altura, (L) => {
-      const H = altura, mE = 58, mD = 14, mT = 12, mB = 28;
+      const H = altura, mD = 14, mT = 12, mB = 28;
       const W = Math.max(L, 280);
       const todos = validas.flatMap((s) => s.pontos).concat(bandas.flatMap((b) => b.inf.concat(b.sup)));
       const xs = todos.map((p) => ts(p[0])), ys = todos.map((p) => p[1]).filter(ok);
@@ -1898,6 +1907,12 @@ FC.config = {
       if (x0 === x1) x1 = x0 + 1;
       const ylo = zero ? Math.min(0, ...ys) : Math.min(...ys), yhi = Math.max(...ys);
       const esc = escalaNice(ylo, yhi);
+      // com variação pequena, "R$ 10 mil" se repetiria em todas as linhas:
+      // nesse caso o rótulo vai inteiro (R$ 10.050)
+      let fy = formatos[y];
+      if (y === "brl" && new Set(esc.ticks.map(fy)).size < esc.ticks.length) fy = (v) => FC.fmt.brlTexto(v, 0);
+      const mEx = fy === formatos[y] ? 0 : 20;
+      const mE = margemY(esc.ticks.map(fy), mEx ? 5.5 : 6.5);
       const px = (v) => mE + ((ts(v) - x0) / (x1 - x0)) * (W - mE - mD);
       const py = (v) => mT + (1 - (v - esc.lo) / (esc.hi - esc.lo)) * (H - mT - mB);
       const caminho = (pts) => pts.filter((p) => ok(p[1])).map((p, i, arr) => {
@@ -1907,11 +1922,6 @@ FC.config = {
       let s = `<svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">
         <defs><linearGradient id="grad-s1" x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" stop-color="var(--s1)" stop-opacity=".22"/><stop offset="1" stop-color="var(--s1)" stop-opacity="0"/></linearGradient></defs>`;
-      // com variação pequena, "R$ 10 mil" se repetiria em todas as linhas:
-      // nesse caso o rótulo vai inteiro (R$ 10.050)
-      let fy = formatos[y];
-      if (y === "brl" && new Set(esc.ticks.map(fy)).size < esc.ticks.length) fy = (v) => FC.fmt.brlTexto(v, 0);
-      const mEx = fy === formatos[y] ? 0 : 20;
       for (const t of esc.ticks) {
         s += `<line class="grade-l" x1="${mE}" x2="${W - mD}" y1="${py(t)}" y2="${py(t)}"/>`;
         s += `<text x="${mE - 8}" y="${py(t) + 4}" text-anchor="end" class="${privado && y.startsWith("brl") ? "rs" : ""}" ${mEx ? 'style="font-size:10px"' : ""}>${escapa(fy(t))}</text>`;
@@ -1970,9 +1980,10 @@ FC.config = {
   function colunas({ barras, altura = 220, y = "brl", cor = "var(--s1)", privado = true }) {
     if (!barras.length) return html`<p class="texto-p">Sem dados.</p>`;
     return marcador(altura, (L) => {
-      const H = altura, mE = 58, mD = 8, mT = 10, mB = 28, W = Math.max(L, 280);
+      const H = altura, mD = 8, mT = 10, mB = 28, W = Math.max(L, 280);
       const vals = barras.map((b) => b.valor);
       const esc = escalaNice(Math.min(0, ...vals), Math.max(...vals, 0.01));
+      const mE = margemY(esc.ticks.map(formatos[y]));
       const larg = (W - mE - mD) / barras.length;
       const py = (v) => mT + (1 - (v - esc.lo) / (esc.hi - esc.lo)) * (H - mT - mB);
       let s = `<svg class="grafico" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img">`;
@@ -7336,7 +7347,24 @@ FC.config = {
     };
   }
 
-  FC.movimentos = { planeja, grupos, foraDaOrdem, TIPOS };
+  /** patch da edição de um lançamento: mantém o sinal (venda, resgate) e não toca em origem/historico */
+  function editaAporte(linha, { data, valor, quantidade, observacao }) {
+    if (linha.movimento_interno_id) throw new Error("Este lançamento é de um movimento interno: editar só um lado deixaria o par divergente.");
+    const v = Math.abs(Number(valor)), q = Math.abs(Number(quantidade));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data || "")) throw new Error("Informe a data.");
+    // bonificação entra com valor 0: só quem já era 0 continua podendo ser
+    const zero = v === 0 && valor != null && linha.valor === 0;
+    if (!((v > 0 && isFinite(v)) || zero)) throw new Error("Informe um valor maior que zero.");
+    const sinal = linha.venda || linha.valor < 0 || linha.quantidade < 0 ? -1 : 1;
+    const patch = { data, valor: sinal * v, observacao: (observacao || "").slice(0, 160) };
+    // o que veio do caixa de proventos não passa do valor do lançamento
+    if (linha.do_provento > v) patch.do_provento = v;
+    if (linha.tipo !== "ativo") return patch;
+    if (!(q > 0 && isFinite(q))) throw new Error("Informe uma quantidade maior que zero.");
+    return { ...patch, quantidade: sinal * q, preco: v / q };
+  }
+
+  FC.movimentos = { planeja, grupos, foraDaOrdem, editaAporte, TIPOS };
 })();
 
 
@@ -8203,7 +8231,17 @@ FC.config = {
       .map((a) => ({ ticker: a.ticker, condicao: "empate", preco: a.preco, preco_medio: a.posicao.preco_medio, alta_necessaria_pct: (a.posicao.preco_medio / a.preco - 1) * 100 }));
   }
 
-  FC.alertasPreco = { empate, dispara, avalia, texto, revisoesDoDia, sugereEmpates };
+  /** linha de um alerta novo, nas restrições da tabela alertas_preco */
+  function novo({ ticker, condicao, valor }) {
+    const tk = String(ticker || "").trim().toUpperCase();
+    if (tk.length < 2 || tk.length > 20) throw new Error("Informe o código do ativo.");
+    if (!["acima", "abaixo", "empate"].includes(condicao)) throw new Error("Escolha a condição do alerta.");
+    const v = condicao === "empate" ? null : Number(valor);
+    if (v !== null && !(v > 0 && isFinite(v))) throw new Error("Informe um preço maior que zero.");
+    return { ticker: tk, condicao, valor: v, ligado: true };
+  }
+
+  FC.alertasPreco = { empate, dispara, avalia, texto, revisoesDoDia, sugereEmpates, novo };
 })();
 
 

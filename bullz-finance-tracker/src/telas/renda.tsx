@@ -194,7 +194,7 @@ export default function Renda() {
   useEffect(() => {
     if (!ticker || !cfg || !universo) return;
     detalhe(String(ticker).toUpperCase(), FC.renda.analisa(comPrecoVivo(universo.acoes), cfg, criterios));
-  }, [ticker, !!cfg, !!universo]);
+  }, [ticker, !!cfg, !!universo]); // eslint-disable-line react-hooks/exhaustive-deps -- só quando o ticker ou a chegada dos dados mudam
   const cab = (sub: string) => <Cabecalho titulo="Renda" sub={sub} />;
   if (!cfg || !universo || !e.dados) {
     return <Pagina>{cab("Empresas de setores que não dependem de preço de commodity.")}<EstadoMercado /><View style={{ minHeight: 240, alignItems: "center", justifyContent: "center" }}><Roda /></View></Pagina>;

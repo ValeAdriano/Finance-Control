@@ -156,5 +156,22 @@
     };
   }
 
-  FC.movimentos = { planeja, grupos, foraDaOrdem, TIPOS };
+  /** patch da edição de um lançamento: mantém o sinal (venda, resgate) e não toca em origem/historico */
+  function editaAporte(linha, { data, valor, quantidade, observacao }) {
+    if (linha.movimento_interno_id) throw new Error("Este lançamento é de um movimento interno: editar só um lado deixaria o par divergente.");
+    const v = Math.abs(Number(valor)), q = Math.abs(Number(quantidade));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data || "")) throw new Error("Informe a data.");
+    // bonificação entra com valor 0: só quem já era 0 continua podendo ser
+    const zero = v === 0 && valor != null && linha.valor === 0;
+    if (!((v > 0 && isFinite(v)) || zero)) throw new Error("Informe um valor maior que zero.");
+    const sinal = linha.venda || linha.valor < 0 || linha.quantidade < 0 ? -1 : 1;
+    const patch = { data, valor: sinal * v, observacao: (observacao || "").slice(0, 160) };
+    // o que veio do caixa de proventos não passa do valor do lançamento
+    if (linha.do_provento > v) patch.do_provento = v;
+    if (linha.tipo !== "ativo") return patch;
+    if (!(q > 0 && isFinite(q))) throw new Error("Informe uma quantidade maior que zero.");
+    return { ...patch, quantidade: sinal * q, preco: v / q };
+  }
+
+  FC.movimentos = { planeja, grupos, foraDaOrdem, editaAporte, TIPOS };
 })();

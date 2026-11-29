@@ -10,7 +10,7 @@ import { Pagina } from "../casca/casca";
 import { B, Botao, BotaoIcone, Cabecalho, Cartao, Chip, Conta, Grade, Item, Kpi, KpiValor, Kpis, Lista, Mensagem, Pilula, Rs, Secao, T, Tabela, Trilha, Vazio, Valores } from "../ui/kit";
 import { Campo, CampoData, Entrada, Form, Interruptor, LinhaCampos, Segmentado, Seletor } from "../ui/campos";
 import { Icone } from "../ui/icone";
-import { ui, type ApiFolha } from "../ui/folha";
+import { ui, type ApiFolha, sujo, useSujo } from "../ui/folha";
 import { CartaoSequencia, sequencia } from "./comum/sequencia";
 import { depoisDeMudar } from "./comum/dados";
 import FC from "../nucleo";
@@ -40,6 +40,7 @@ function FormGanho({ item, novo, api }: { item: any; novo: boolean; api: ApiFolh
   const [regra, setRegra] = useState(item.dia_regra ?? "");
   const [dia, setDia] = useState(item.dia_numero != null ? String(item.dia_numero) : "");
   const [obs, setObs] = useState(item.observacao || "");
+  useSujo(api, [tipo, nome, cat, valor, inicio, fim, regra, dia, obs]);
   // prévia das próximas datas pela regra escolhida (com feriados)
   const n = Math.round(FC.lerNum(dia) || 0);
   const hoje = FC.datas.hoje();
@@ -99,6 +100,7 @@ export function formGanho(item?: any) {
   const it = item || { tipo: "recorrente", categoria: "salario", inicio: FC.datas.hoje().slice(0, 8) + "01", dia_regra: "dia_util", dia_numero: 5 };
   ui.folha({
     titulo: novo ? "Novo ganho" : "Editar ganho",
+    sujo,
     corpo: (api) => <FormGanho item={it} novo={novo} api={api} />,
     rodape: (api) => (
       <>
