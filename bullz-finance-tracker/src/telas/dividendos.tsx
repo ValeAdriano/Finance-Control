@@ -162,8 +162,8 @@ export default function Dividendos() {
       </Secao>
 
       <View style={{ marginTop: t.espaco.e5 }}>
-        <Pressable onPress={() => setRecebidosAbertos(!recebidosAbertos)} accessibilityRole="button" accessibilityState={{ expanded: recebidosAbertos }}
-          style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Pressable onPress={() => setRecebidosAbertos(!recebidosAbertos)} accessibilityRole="button" accessibilityState={{ expanded: recebidosAbertos }} aria-expanded={recebidosAbertos}
+          style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44 }}>
           <View style={{ transform: [{ rotate: recebidosAbertos ? "90deg" : "0deg" }] }}><Icone nome="chevron" tam={16} cor={t.cores.ink} /></View>
           <T style={{ fontSize: 20, fontWeight: "600", letterSpacing: -0.4 }}>Recebidos <Text style={{ fontSize: 14, fontWeight: "400", color: t.cores.ink2 }}>· {r.recebidos.length} pagamento{r.recebidos.length === 1 ? "" : "s"}</Text></T>
         </Pressable>

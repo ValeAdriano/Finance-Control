@@ -343,7 +343,7 @@ function Apresentacao({ api }: { api: ApiFolha }) {
   const opcao = ([id, ic, ti, d]: [string, NomeIcone, string, string]) => {
     const m = comeco === id;
     return (
-      <Pressable key={id} onPress={() => setComeco(id)} accessibilityRole="radio" accessibilityState={{ checked: m }}
+      <Pressable key={id} onPress={() => setComeco(id)} accessibilityRole="radio" accessibilityState={{ checked: m }} aria-checked={m}
         style={{ flexBasis: estreito ? "100%" : "48%", flexGrow: 1, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, borderRadius: t.raios.sm, borderWidth: 1.5,
           borderColor: m ? t.cores.acento : t.cores.linha, backgroundColor: m ? t.cores.acentoSuave : t.cores.bg2 }}>
         <View style={{ width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acentoSuave }}><Icone nome={ic} tam={20} cor={t.cores.acento} /></View>
@@ -363,7 +363,7 @@ function Apresentacao({ api }: { api: ApiFolha }) {
           {FC.MODULOS.filter((m: any) => ["agro", "cripto", "exterior"].includes(m.chave)).map((m: any) => {
             const on = !!mods[m.chave];
             return (
-              <Pressable key={m.chave} onPress={() => setMods({ ...mods, [m.chave]: !on })} accessibilityRole="button" accessibilityState={{ selected: on }}
+              <Pressable key={m.chave} onPress={() => setMods({ ...mods, [m.chave]: !on })} accessibilityRole="button" accessibilityState={{ selected: on }} aria-pressed={on}
                 style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 38, paddingHorizontal: 14, borderRadius: 980, borderWidth: 1.5,
                   borderColor: on ? t.cores.acento : t.cores.linha, backgroundColor: on ? t.cores.acentoSuave : t.cores.bg2 }}>
                 <Icone nome={m.icone} tam={16} cor={on ? t.cores.acento : t.cores.ink3} />
@@ -405,8 +405,10 @@ function Apresentacao({ api }: { api: ApiFolha }) {
           <View style={{ opacity: i ? 1 : 0 }} pointerEvents={i ? "auto" : "none"}><Botao variante="sec" style={{ minWidth: estreito ? 88 : 108 }} onPress={() => mostra(i - 1)}>Voltar</Botao></View>
           <View style={{ flexDirection: "row", gap: estreito ? 4 : 6, flexShrink: 1 }}>
             {lista.map((_, k) => (
-              <Pressable key={k} onPress={() => mostra(k)} accessibilityLabel={`Passo ${k + 1}`} hitSlop={6}
-                style={{ width: k === i ? (estreito ? 16 : 22) : estreito ? 6 : 7, height: estreito ? 6 : 7, borderRadius: 4, backgroundColor: k === i ? t.cores.acento : t.cores.linha2 }} />
+              <Pressable key={k} onPress={() => mostra(k)} accessibilityRole="button" accessibilityLabel={`Passo ${k + 1}`}
+                style={{ height: 44, justifyContent: "center" }}>
+                <View style={{ width: k === i ? (estreito ? 16 : 22) : estreito ? 6 : 7, height: estreito ? 6 : 7, borderRadius: 4, backgroundColor: k === i ? t.cores.acento : t.cores.linha2 }} />
+              </Pressable>
             ))}
           </View>
           <Botao style={{ minWidth: estreito ? 88 : 108 }} onPress={avancar}>{p.final ? "Começar" : i === 0 ? "Vamos lá" : "Próximo"}</Botao>

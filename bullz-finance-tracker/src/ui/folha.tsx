@@ -219,9 +219,9 @@ function UmaFolha({ f, topo }: { f: FolhaAberta; topo: boolean }) {
             ) : null}
             <View {...(estreito ? puxaTitulo.panHandlers : null)} style={{ flexDirection: "row", alignItems: "center", gap: t.espaco.e3, paddingTop: 18, paddingHorizontal: t.espaco.e4, paddingBottom: 12 }}>
               <T style={{ fontSize: 19, fontWeight: "600", flex: 1 }} accessibilityRole="header" numberOfLines={2}>{f.titulo || ""}</T>
-              <Pressable onPress={f.api.tentaFechar} accessibilityRole="button" hitSlop={7} accessibilityLabel="Fechar"
-                style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.cores.campo, alignItems: "center", justifyContent: "center" }}>
-                <Icone nome="fechar" tam={16} cor={t.cores.ink2} />
+              <Pressable onPress={f.api.tentaFechar} accessibilityRole="button" accessibilityLabel="Fechar"
+                style={{ width: 44, height: 44, margin: -7, alignItems: "center", justifyContent: "center" }}>
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: t.cores.campo, alignItems: "center", justifyContent: "center" }}><Icone nome="fechar" tam={16} cor={t.cores.ink2} /></View>
               </Pressable>
             </View>
             <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled"

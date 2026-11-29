@@ -111,7 +111,7 @@ type Plano = ReturnType<typeof usePlano>;
 function Alternar({ aberto, onPress, rotulo }: { aberto: boolean; onPress: () => void; rotulo: string }) {
   const t = useTema();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ expanded: aberto }}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ expanded: aberto }} aria-expanded={aberto}
       style={({ pressed }: any) => ({ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", paddingVertical: 4, opacity: pressed ? 0.6 : 1 })}>
       <T style={{ fontSize: 13.5, fontWeight: "500", color: t.cores.acento }}>{aberto ? "Ocultar detalhes" : rotulo}</T>
       <View style={{ transform: [{ rotate: aberto ? "-90deg" : "90deg" }] }}><Icone nome="chevron" tam={14} cor={t.cores.acento} /></View>
@@ -233,7 +233,7 @@ function LinhaMes({ p, e }: { p: any; e: any }) {
   const { i, cumprido, linhaMeta, corPct, avisos } = pl;
   return (
     <View>
-      <Pressable onPress={() => setAberto(!aberto)} accessibilityRole="button" accessibilityState={{ expanded: aberto }}
+      <Pressable onPress={() => setAberto(!aberto)} accessibilityRole="button" accessibilityState={{ expanded: aberto }} aria-expanded={aberto}
         accessibilityLabel={`${nomeMes(p.mes)}: ${brl(i.investido)} investidos, ${pct0(cumprido)} do plano`}
         style={({ pressed, hovered }: any) => ({ paddingHorizontal: 16, paddingVertical: 14, backgroundColor: pressed || hovered ? t.cores.campo : "transparent" })}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

@@ -3,14 +3,14 @@
  * No web o seletor e a data usam os elementos nativos do navegador (<select>,
  * <input type=date>), como o site. No celular, o seletor abre uma folha com
  * as opções e a data abre um calendário. */
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useId, useRef, useState } from "react";
 import {
   Animated, Easing, Platform, Pressable, ScrollView, TextInput, View, Text, type TextInputProps, type StyleProp, type ViewStyle,
 } from "react-native";
 import { useTema } from "../tema";
 import { useMedidas } from "./medidas";
 import { Icone } from "./icone";
-import { T } from "./kit";
+import { T, toque } from "./kit";
 import { ui } from "./folha";
 import FC from "../nucleo";
 import { vibra } from "../plataforma/vibra";
@@ -35,14 +35,23 @@ export function LinhaCampos({ children, n = 2 }: { children: React.ReactNode; n?
   );
 }
 
+/** vínculo rótulo/dica/erro → entrada, lido por Entrada, Seletor, CampoData e Segmentado */
+const VinculoCampo = React.createContext<{ "aria-labelledby"?: string; "aria-describedby"?: string; "aria-invalid"?: boolean }>({});
+
 export function Campo({ rotulo, dica, children, erro }: { rotulo?: React.ReactNode; dica?: React.ReactNode; children: React.ReactNode; erro?: string | null }) {
   const t = useTema();
+  const id = useId();
+  const vinculo = {
+    "aria-labelledby": rotulo ? `${id}r` : undefined,
+    "aria-describedby": [dica ? `${id}d` : "", erro ? `${id}e` : ""].join(" ").trim() || undefined,
+    "aria-invalid": erro ? true : undefined,
+  };
   return (
     <View style={{ gap: 6, minWidth: 0 }}>
-      {rotulo ? <T v="rot">{rotulo}</T> : null}
-      {children}
-      {dica ? <T v="dica">{dica}</T> : null}
-      {erro ? <T style={{ color: t.cores.vermelho, fontSize: 13 }}>{erro}</T> : null}
+      {rotulo ? <T v="rot" nativeID={`${id}r`}>{rotulo}</T> : null}
+      <VinculoCampo.Provider value={vinculo}>{children}</VinculoCampo.Provider>
+      {dica ? <T v="dica" nativeID={`${id}d`}>{dica}</T> : null}
+      {erro ? <T nativeID={`${id}e`} accessibilityRole="alert" style={{ color: t.cores.vermelho, fontSize: 13 }}>{erro}</T> : null}
     </View>
   );
 }
@@ -60,7 +69,7 @@ export const FONTE_SISTEMA = '-apple-system, BlinkMacSystemFont, "SF Pro Text", 
 function useEstiloEntrada(foco: boolean, compacto = false) {
   const t = useTema();
   return {
-    minHeight: compacto ? 36 : 44, paddingVertical: compacto ? 6 : 10, paddingHorizontal: compacto ? 12 : 14,
+    minHeight: compacto && !toque ? 36 : 44, paddingVertical: compacto ? 6 : 10, paddingHorizontal: compacto ? 12 : 14,
     borderRadius: compacto ? 10 : t.raios.sm, borderWidth: 1,
     borderColor: foco ? t.cores.acento : t.cores.bordaCampo, backgroundColor: foco ? t.cores.bg2 : t.cores.campo,
     color: t.cores.ink, fontSize: compacto ? 14 : 16, letterSpacing: -0.16, fontVariant: ["tabular-nums"] as any,
@@ -83,12 +92,14 @@ export const Entrada = React.forwardRef<TextInput, EntradaProps>(function Entrad
   const t = useTema();
   const [foco, setFoco] = useState(false);
   const base = useEstiloEntrada(foco, compacto);
+  const vinculo = useContext(VinculoCampo);
   return (
     <TextInput ref={ref} value={valor} onChangeText={(v) => aoMudar?.(maiusculas ? v.toUpperCase() : v)}
       placeholderTextColor={t.cores.ink3} keyboardType={decimal ? "decimal-pad" : resto.keyboardType}
       autoCapitalize={maiusculas ? "characters" : resto.autoCapitalize ?? "none"} autoCorrect={false}
       onFocus={(e) => { setFoco(true); resto.onFocus?.(e); }} onBlur={(e) => { setFoco(false); resto.onBlur?.(e); }}
       multiline={multiline}
+      {...(vinculo as any)}
       style={[base, multiline ? { minHeight: 120, textAlignVertical: "top", fontSize: 13, lineHeight: 19.5,
         fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, SF Mono, Menlo, monospace" }) } : null,
         monoespaco ? { fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" }) } : null, style]}
@@ -104,9 +115,11 @@ export function Seletor({ valor, opcoes, aoMudar, compacto, rotuloA11y, titulo }
   const t = useTema();
   const [foco, setFoco] = useState(false);
   const base = useEstiloEntrada(foco, compacto);
+  const vinculo = useContext(VinculoCampo);
   if (Platform.OS === "web") {
     return React.createElement("select", {
       value: valor, "aria-label": rotuloA11y,
+      "aria-labelledby": vinculo["aria-labelledby"], "aria-describedby": vinculo["aria-describedby"], "aria-invalid": vinculo["aria-invalid"],
       onChange: (e: any) => aoMudar(e.target.value),
       onFocus: () => setFoco(true), onBlur: () => setFoco(false),
       style: {
@@ -125,7 +138,7 @@ export function Seletor({ valor, opcoes, aoMudar, compacto, rotuloA11y, titulo }
       corpo: (api) => (
         <View style={{ borderRadius: t.raios.r, borderWidth: 1, borderColor: t.cores.linha, overflow: "hidden" }}>
           {opcoes.map((o, i) => (
-            <Pressable key={o.v} onPress={() => { if (o.v !== valor) vibra.toque(); aoMudar(o.v); api.fechar(); }} accessibilityRole="button" accessibilityState={{ selected: o.v === valor }}
+            <Pressable key={o.v} onPress={() => { if (o.v !== valor) vibra.toque(); aoMudar(o.v); api.fechar(); }} accessibilityRole="button" accessibilityState={{ selected: o.v === valor }} aria-pressed={o.v === valor}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 50, paddingHorizontal: 16,
                 borderTopWidth: i ? 1 : 0, borderTopColor: t.cores.linha, backgroundColor: pressed ? t.cores.campo : t.cores.bg2 })}>
               <T style={{ flex: 1, fontWeight: o.v === valor ? "600" : "400" }}>{o.rotulo}</T>
@@ -160,11 +173,11 @@ function Calendario({ valor, max, min, aoEscolher }: { valor: string; max?: stri
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Pressable onPress={() => anda(-12)} hitSlop={8} accessibilityLabel="Ano anterior"><T cor={t.cores.acento}>«</T></Pressable>
-        <Pressable onPress={() => anda(-1)} hitSlop={8} accessibilityLabel="Mês anterior"><Icone nome="voltar" tam={20} cor={t.cores.acento} /></Pressable>
+        <Pressable onPress={() => anda(-12)} accessibilityRole="button" accessibilityLabel="Ano anterior" style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><T cor={t.cores.acento}>«</T></Pressable>
+        <Pressable onPress={() => anda(-1)} accessibilityRole="button" accessibilityLabel="Mês anterior" style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icone nome="voltar" tam={20} cor={t.cores.acento} /></Pressable>
         <T style={{ fontWeight: "600", fontSize: 16 }}>{MESES[m - 1]} de {a}</T>
-        <Pressable onPress={() => anda(1)} hitSlop={8} accessibilityLabel="Próximo mês"><Icone nome="chevron" tam={20} cor={t.cores.acento} /></Pressable>
-        <Pressable onPress={() => anda(12)} hitSlop={8} accessibilityLabel="Próximo ano"><T cor={t.cores.acento}>»</T></Pressable>
+        <Pressable onPress={() => anda(1)} accessibilityRole="button" accessibilityLabel="Próximo mês" style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icone nome="chevron" tam={20} cor={t.cores.acento} /></Pressable>
+        <Pressable onPress={() => anda(12)} accessibilityRole="button" accessibilityLabel="Próximo ano" style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><T cor={t.cores.acento}>»</T></Pressable>
       </View>
       <View style={{ flexDirection: "row" }}>
         {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <T key={i} v="dica" centro style={{ flex: 1 }}>{d}</T>)}
@@ -196,9 +209,11 @@ export function CampoData({ valor, aoMudar, max, min, rotuloA11y, compacto }: {
   const t = useTema();
   const [foco, setFoco] = useState(false);
   const base = useEstiloEntrada(foco, compacto);
+  const vinculo = useContext(VinculoCampo);
   if (Platform.OS === "web") {
     return React.createElement("input", {
       type: "date", value: valor || "", max, min, "aria-label": rotuloA11y,
+      "aria-labelledby": vinculo["aria-labelledby"], "aria-describedby": vinculo["aria-describedby"], "aria-invalid": vinculo["aria-invalid"],
       onChange: (e: any) => aoMudar(e.target.value), onFocus: () => setFoco(true), onBlur: () => setFoco(false),
       style: { ...paraCss(base), width: "100%", fontFamily: FONTE_SISTEMA, outline: "none", colorScheme: t.esquema === "escuro" ? "dark" : "light" },
     });
@@ -216,7 +231,7 @@ export function CampoData({ valor, aoMudar, max, min, rotuloA11y, compacto }: {
 }
 
 // ---------------------------------------------------------------- interruptor
-export function Interruptor({ valor, aoMudar, rotulo, desabilitado }: { valor: boolean; aoMudar: (v: boolean) => void; rotulo?: React.ReactNode; desabilitado?: boolean }) {
+export function Interruptor({ valor, aoMudar, rotulo, desabilitado, rotuloA11y }: { valor: boolean; aoMudar: (v: boolean) => void; rotulo?: React.ReactNode; desabilitado?: boolean; rotuloA11y?: string }) {
   const t = useTema();
   const a = useRef(new Animated.Value(valor ? 1 : 0)).current;
   useEffect(() => {
@@ -225,7 +240,8 @@ export function Interruptor({ valor, aoMudar, rotulo, desabilitado }: { valor: b
   const fundo = a.interpolate({ inputRange: [0, 1], outputRange: [t.cores.campo, t.cores.verde] });
   const x = a.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
   return (
-    <Pressable onPress={() => { if (desabilitado) return; vibra.toque(); aoMudar(!valor); }} accessibilityRole="switch" accessibilityState={{ checked: valor, disabled: desabilitado }}
+    <Pressable onPress={() => { if (desabilitado) return; vibra.toque(); aoMudar(!valor); }} accessibilityRole="switch" accessibilityState={{ checked: valor, disabled: desabilitado }} aria-checked={valor}
+      accessibilityLabel={rotuloA11y}
       style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44, opacity: desabilitado ? 0.5 : 1 }}>
       <Animated.View style={{ width: 51, height: 31, borderRadius: 16, backgroundColor: fundo, padding: 2 }}>
         <Animated.View style={{ width: 27, height: 27, borderRadius: 14, backgroundColor: "#fff", transform: [{ translateX: x }],
@@ -248,6 +264,7 @@ export function Segmentado<V extends string>({ opcoes, valor, aoMudar, cheio: ch
   // encolhia o controle até sumir. Com mais opções, o controle rola.
   const dividido = estreito && opcoes.length <= 5 && !cheioPedido;
   const cheio = !!cheioPedido;
+  const vinculo = useContext(VinculoCampo);
   const rolagem = useRef<ScrollView>(null);
   const pos = useRef<Record<string, { x: number; w: number }>>({}).current;
   const left = useRef(new Animated.Value(0)).current;
@@ -269,16 +286,18 @@ export function Segmentado<V extends string>({ opcoes, valor, aoMudar, cheio: ch
     if (p && rolagem.current) rolagem.current.scrollTo({ x: Math.max(0, p.x - 24), animated: pronto });
   }, [valor]); // eslint-disable-line react-hooks/exhaustive-deps
   const controle = (
-    <View accessibilityRole="tablist" accessibilityLabel={rotuloA11y}
-      style={{ flexDirection: "row", alignSelf: cheio ? "stretch" : "flex-start", maxWidth: "100%", backgroundColor: t.cores.campo, borderRadius: 10, padding: 2 }}>
+    <View accessibilityRole="tablist" accessibilityLabel={rotuloA11y} aria-labelledby={vinculo["aria-labelledby"]}
+      style={{ flexDirection: "row", alignSelf: cheio ? "stretch" : "flex-start", maxWidth: "100%", paddingHorizontal: 2 }}>
+      {/* fundo pintado com 36; as opções têm 44 de alvo */}
+      <View pointerEvents="none" style={{ position: "absolute", top: 4, bottom: 4, left: 0, right: 0, backgroundColor: t.cores.campo, borderRadius: 10 }} />
       {pronto ? (
-        <Animated.View style={{ position: "absolute", top: 2, bottom: 2, left, width, borderRadius: 8, backgroundColor: t.deslizante,
+        <Animated.View style={{ position: "absolute", top: 6, bottom: 6, left, width, borderRadius: 8, backgroundColor: t.deslizante,
           boxShadow: "0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)" } as any} />
       ) : null}
       {opcoes.map((o) => (
-        <Pressable key={o.v} onPress={() => { if (o.v !== valor) vibra.toque(); aoMudar(o.v); }} accessibilityRole="tab" accessibilityState={{ selected: o.v === valor }}
+        <Pressable key={o.v} onPress={() => { if (o.v !== valor) vibra.toque(); aoMudar(o.v); }} accessibilityRole="tab" accessibilityState={{ selected: o.v === valor }} aria-selected={o.v === valor}
           onLayout={(e) => { pos[o.v] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width }; if (o.v === valor) move(false); }}
-          style={[{ paddingVertical: 6, paddingHorizontal: dividido ? 10 : 16, borderRadius: 8, minHeight: 32, justifyContent: "center", alignItems: "center" },
+          style={[{ paddingVertical: 6, paddingHorizontal: dividido ? 10 : 16, borderRadius: 8, minHeight: 44, justifyContent: "center", alignItems: "center" },
             cheio ? { flex: 1, minWidth: 0 } : dividido ? { flexShrink: 1, minWidth: 0 } : null]}>
           <Text style={{ fontSize: dividido ? 13 : 13.5, color: t.cores.ink, fontWeight: o.v === valor ? "600" : "400" }} numberOfLines={1}
             adjustsFontSizeToFit={dividido} minimumFontScale={0.75}>{o.rotulo}</Text>
@@ -300,8 +319,8 @@ export function Segmentado<V extends string>({ opcoes, valor, aoMudar, cheio: ch
 export function Caixinha({ valor, aoMudar, rotulo }: { valor: boolean; aoMudar: (v: boolean) => void; rotulo?: React.ReactNode }) {
   const t = useTema();
   return (
-    <Pressable onPress={() => aoMudar(!valor)} accessibilityRole="checkbox" accessibilityState={{ checked: valor }}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}>
+    <Pressable onPress={() => aoMudar(!valor)} accessibilityRole="checkbox" accessibilityState={{ checked: valor }} aria-checked={valor}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: valor ? t.cores.acento : t.cores.linha2,
         backgroundColor: valor ? t.cores.acentoFundo : "transparent", alignItems: "center", justifyContent: "center" }}>
         {valor ? <Icone nome="check" tam={15} cor={t.cores.sobreAcento} /> : null}

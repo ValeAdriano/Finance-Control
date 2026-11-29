@@ -27,7 +27,7 @@ import { reduzMovimento } from "./movimento";
 
 
 /** tela de toque (celular/tablet no navegador, ou app nativo) */
-const toque = Platform.OS !== "web" || (typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches);
+export const toque = Platform.OS !== "web" || (typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches);
 
 // ---------------------------------------------------------------- cores nomeadas
 /** cor de estado (verde/amarelo/vermelho/cinza/azul/terra) → [texto, fundo] */
@@ -392,7 +392,19 @@ export function Chip({ children, onPress, icone }: { children: React.ReactNode; 
       {typeof children === "string" ? <T style={{ fontSize: 13, color: t.cores.ink2 }}>{children}</T> : children}
     </View>
   );
-  return onPress ? <Pressable onPress={onPress} accessibilityRole="button">{corpo}</Pressable> : corpo;
+  return onPress ? <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: toque ? 44 : undefined, justifyContent: "center" }}>{corpo}</Pressable> : corpo;
+}
+
+/** sugestão de preenchimento: pílula pequena, alvo de 44 no toque */
+export function ChipSugestao({ children, onPress }: { children: string; onPress: () => void }) {
+  const t = useTema();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={{ minHeight: toque ? 44 : undefined, minWidth: toque ? 44 : undefined, justifyContent: "center", alignItems: "center" }}>
+      <View style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 980, backgroundColor: t.cores.campo }}>
+        <Text style={{ fontSize: 13, color: t.cores.ink }}>{children}</Text>
+      </View>
+    </Pressable>
+  );
 }
 
 export function Pilula({ cor, children, semPonto }: { cor?: string | null; children: React.ReactNode; semPonto?: boolean }) {
@@ -614,6 +626,7 @@ export function Botao({ children, onPress, variante = "primario", pequeno, cheio
     : variante === "perigo" ? [t.cores.vermelhoSuave, t.cores.vermelho]
     : variante === "texto" ? ["transparent", t.cores.acento]
     : [t.cores.acentoFundo, t.cores.sobreAcento];
+  const fundo = (hovered?: boolean) => hovered && variante === "texto" ? t.cores.acentoSuave : hovered && variante === "sec" ? t.cores.linha2 : bg;
   const aperta = async () => {
     if (!onPress || ocupado) return;
     const r = onPress();
@@ -624,21 +637,26 @@ export function Botao({ children, onPress, variante = "primario", pequeno, cheio
   };
   return (
     <Pressable onPress={aperta} disabled={desabilitado || ocupado} accessibilityRole="button" accessibilityLabel={rotuloA11y}
-      hitSlop={pequeno && (Platform.OS !== "web" || toque) ? 5 : undefined}
-      accessibilityState={{ disabled: !!desabilitado, busy: !!ocupado }}
+      accessibilityState={{ disabled: !!desabilitado, busy: !!ocupado }} aria-busy={!!ocupado}
       style={({ pressed, hovered }: any) => [{
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-        minHeight: pequeno ? 34 : 44, paddingHorizontal: variante === "texto" ? 10 : pequeno ? 14 : 22, borderRadius: 980,
-        backgroundColor: hovered && variante === "texto" ? t.cores.acentoSuave : hovered && variante === "sec" ? t.cores.linha2 : bg,
+        minHeight: pequeno && !toque ? 34 : 44, paddingHorizontal: variante === "texto" ? 10 : pequeno ? 14 : 22, borderRadius: 980,
+        backgroundColor: pequeno && toque ? "transparent" : fundo(hovered),
         opacity: desabilitado ? 0.38 : 1, alignSelf: cheio ? "stretch" : "flex-start",
         transform: [{ scale: pressed ? 0.97 : 1 }],
       }, style]}>
-      {ocupado ? <ActivityIndicator size="small" color={fg} /> : (
+      {({ hovered }: any) => (
         <>
-          {icone ? <Icone nome={icone} tam={pequeno ? 15 : 16} cor={fg} /> : null}
-          {typeof children === "string"
-            ? <Text style={{ color: fg, fontSize: pequeno ? 13.5 : 15, fontWeight: "500", letterSpacing: -0.15 }} numberOfLines={1}>{children}</Text>
-            : children}
+          {/* pequeno no toque: alvo de 44, pílula pintada continua com 34 */}
+          {pequeno && toque ? <View pointerEvents="none" style={{ position: "absolute", top: 5, bottom: 5, left: 0, right: 0, borderRadius: 980, backgroundColor: fundo(hovered), zIndex: -1 }} /> : null}
+          {ocupado ? <ActivityIndicator size="small" color={fg} /> : (
+            <>
+              {icone ? <Icone nome={icone} tam={pequeno ? 15 : 16} cor={fg} /> : null}
+              {typeof children === "string"
+                ? <Text style={{ color: fg, fontSize: pequeno ? 13.5 : 15, fontWeight: "500", letterSpacing: -0.15 }} numberOfLines={1}>{children}</Text>
+                : children}
+            </>
+          )}
         </>
       )}
     </Pressable>
@@ -652,14 +670,17 @@ export function BotaoIcone({ nome, onPress, rotulo, tam = 19, cor, girando, chil
   const t = useTema();
   const { estreito } = useMedidas();
   const d = estreito ? 34 : 36;
-  // o círculo continua de 34–36, mas o toque alcança 44 pt (accessibility.md › Mobility)
-  const folga = Platform.OS === "web" && !toque ? 0 : Math.ceil((44 - d) / 2);
+  // o círculo continua de 34–36; no toque a área é de 44, e a margem negativa preserva o layout
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={rotulo} hitSlop={folga}
-      style={({ pressed, hovered }: any) => [{ width: d, height: d, borderRadius: d / 2, alignItems: "center", justifyContent: "center",
-        backgroundColor: pressed || hovered ? t.cores.campo : "transparent", transform: [{ scale: pressed ? 0.9 : 1 }] }, style]}>
-      <Gira ativo={!!girando}><Icone nome={nome} tam={tam} cor={cor || t.cores.ink2} /></Gira>
-      {children}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={rotulo}
+      style={[{ minHeight: toque ? 44 : d, minWidth: toque ? 44 : d, margin: toque ? (d - 44) / 2 : 0, alignItems: "center", justifyContent: "center" }, style]}>
+      {({ pressed, hovered }: any) => (
+        <View style={{ width: d, height: d, borderRadius: d / 2, alignItems: "center", justifyContent: "center",
+          backgroundColor: pressed || hovered ? t.cores.campo : "transparent", transform: [{ scale: pressed ? 0.9 : 1 }] }}>
+          <Gira ativo={!!girando}><Icone nome={nome} tam={tam} cor={cor || t.cores.ink2} /></Gira>
+          {children}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -728,8 +749,8 @@ export function Detalhes({ rotulo = "Ver detalhes", children, tam = 14, style, i
   const [aberto, setAberto] = useState(inicial);
   return (
     <View style={[{ marginTop: t.espaco.e3 }, style]}>
-      <Pressable onPress={() => setAberto(!aberto)} accessibilityRole="button" accessibilityState={{ expanded: aberto }}
-        style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start" }}>
+      <Pressable onPress={() => setAberto(!aberto)} accessibilityRole="button" accessibilityState={{ expanded: aberto }} aria-expanded={aberto}
+        style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", minHeight: toque ? 44 : undefined }}>
         <View style={{ transform: [{ rotate: aberto ? "90deg" : "0deg" }] }}><Icone nome="chevron" tam={13} cor={t.cores.acento} /></View>
         <T style={{ color: t.cores.acento, fontSize: tam }}>{rotulo}</T>
       </Pressable>
@@ -752,9 +773,11 @@ export function Ajuda({ texto }: { texto: string }) {
   const esq = pos ? Math.max(12, Math.min(larguraTela - LARG - 12, pos.x + pos.w / 2 - LARG / 2)) : 0;
   return (
     <View ref={ref} collapsable={false}>
-      <Pressable onPress={abre} hitSlop={13} accessibilityRole="button" accessibilityLabel={texto}
-        style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: t.cores.campo, alignItems: "center", justifyContent: "center" }}>
-        <Text style={{ fontSize: 11, fontWeight: "700", color: t.cores.ink2 }}>?</Text>
+      <Pressable onPress={abre} accessibilityRole="button" accessibilityLabel={texto}
+        style={{ minHeight: toque ? 44 : 18, minWidth: toque ? 44 : 18, margin: toque ? -13 : 0, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: t.cores.campo, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: 11, fontWeight: "700", color: t.cores.ink2 }}>?</Text>
+        </View>
       </Pressable>
       {pos ? (
         <Modal transparent visible animationType="fade" onRequestClose={() => setPos(null)}>

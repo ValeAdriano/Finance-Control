@@ -10,7 +10,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useTema } from "../tema";
 import { useMedidas } from "../ui/medidas";
 import { aoPuxar, Pagina } from "../casca/casca";
-import { Botao, Cabecalho, Mensagem, Roda, T, Vazio } from "../ui/kit";
+import { Botao, BotaoIcone, Cabecalho, Mensagem, Roda, T, Vazio } from "../ui/kit";
 import { Segmentado } from "../ui/campos";
 import { Icone } from "../ui/icone";
 import { SeloAoVivo, imagemSegura, useRelogio } from "./comum/ao-vivo";
@@ -119,9 +119,7 @@ export default function Noticias() {
           <T style={{ fontSize: 28, fontWeight: "700", letterSpacing: -0.6 }}>Notícias</T>
           <View style={{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: 10 }}>
             {f.em ? <SeloAoVivo em={f.em} velho={f.velho || !!f.erro} carregando={f.carregando} /> : null}
-            <Pressable onPress={async () => { await atualizaNoticias(tema); mostraPendentes(tema); }} accessibilityRole="button" accessibilityLabel="Atualizar notícias" hitSlop={8}>
-              <Icone nome="atualizar" tam={20} cor={t.cores.ink2} />
-            </Pressable>
+            <BotaoIcone nome="atualizar" tam={20} rotulo="Atualizar notícias" onPress={async () => { await atualizaNoticias(tema); mostraPendentes(tema); }} />
           </View>
         </View>
         <View style={{ flexDirection: "row", gap: t.espaco.e2, alignItems: "center", marginBottom: t.espaco.e3 }}>
@@ -216,7 +214,7 @@ export default function Noticias() {
 function ChipFonte({ rotulo, ativo, fora, onPress }: { rotulo: string; ativo: boolean; fora?: boolean; onPress: () => void }) {
   const t = useTema();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: ativo }} aria-pressed={ativo}
       accessibilityLabel={fora ? `${rotulo}, fora do ar agora` : rotulo}
       style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 980, backgroundColor: ativo ? t.cores.ink : t.cores.campo, opacity: fora ? 0.5 : 1 }}>
       <T style={{ fontSize: 13, color: ativo ? t.cores.bg2 : t.cores.ink2, fontWeight: ativo ? "600" : "400" }}>{rotulo}</T>

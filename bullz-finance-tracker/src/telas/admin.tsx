@@ -284,7 +284,7 @@ function ListaSessoes({ sessoes, sel, aoEscolher }: { sessoes: any[]; sel: strin
   return (
     <ScrollView nestedScrollEnabled style={{ maxHeight: 560 }}>
       {sessoes.map((s) => (
-        <Pressable key={s.id} onPress={() => aoEscolher(s.id)} accessibilityRole="button" accessibilityState={{ selected: s.id === sel }}
+        <Pressable key={s.id} onPress={() => aoEscolher(s.id)} accessibilityRole="button" accessibilityState={{ selected: s.id === sel }} aria-pressed={s.id === sel}
           style={({ hovered }: any) => ({ padding: 12, gap: 3, borderBottomWidth: 1, borderBottomColor: t.cores.linha,
             backgroundColor: s.id === sel ? t.cores.acentoSuave : hovered ? t.cores.bg3 : "transparent", borderLeftWidth: 3, borderLeftColor: s.id === sel ? t.cores.acento : "transparent" })}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

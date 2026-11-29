@@ -289,7 +289,7 @@ function Questionario({ origem, inicial, irPara, api }: { origem: string; inicia
           {q.opcoes.map((o: any) => {
             const m = marcado(o.id);
             return (
-              <Pressable key={o.id} onPress={() => escolhe(o)} accessibilityRole={q.multipla ? "checkbox" : "radio"} accessibilityState={{ checked: !!m }}
+              <Pressable key={o.id} onPress={() => escolhe(o)} accessibilityRole={q.multipla ? "checkbox" : "radio"} accessibilityState={{ checked: !!m }} aria-checked={!!m}
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 16, paddingHorizontal: 18, minHeight: 56,
                   borderRadius: t.raios.r, borderWidth: 1.5, borderStyle: o.nd && !m ? "dashed" : "solid",
                   borderColor: m ? t.cores.acento : t.cores.linha, backgroundColor: m ? t.cores.acentoSuave : t.cores.bg2, transform: [{ scale: pressed ? 0.985 : 1 }] })}>

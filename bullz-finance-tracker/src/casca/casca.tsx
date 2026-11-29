@@ -146,7 +146,7 @@ function Topo() {
             {rotasLigadas().filter((x) => !x.oculta).map((x) => {
               const atual = x.id === id;
               return (
-                <Pressable key={x.id} onPress={() => vaiPara("/" + x.id)} accessibilityRole="tab" accessibilityState={{ selected: atual }}
+                <Pressable key={x.id} onPress={() => vaiPara("/" + x.id)} accessibilityRole="tab" accessibilityState={{ selected: atual }} aria-selected={atual}
                   style={({ hovered }: any) => ({ paddingVertical: medio ? 7 : 6, paddingHorizontal: medio ? 9 : 12, borderRadius: 980,
                     backgroundColor: atual || hovered ? t.cores.campo : "transparent" })}>
                   <Text style={{ fontSize: 13.5, color: atual ? t.cores.ink : t.cores.ink2, fontWeight: atual ? "500" : "400" }} numberOfLines={1}>{x.nome}</Text>
@@ -181,7 +181,7 @@ function BarraAbas() {
   useApp((s) => s.versao);
   const cel = noCelular();
   const aba = (chave: string, icone: NomeIcone, nome: string, atual: boolean, onPress: () => void) => (
-    <Pressable key={chave} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: atual }} accessibilityLabel={nome}
+    <Pressable key={chave} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: atual }} aria-selected={atual} accessibilityLabel={nome}
       style={({ pressed }) => ({ flex: 1, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 4, minHeight: 48, borderRadius: 12, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
       <Icone nome={icone} tam={22} cor={atual ? t.cores.acento : t.cores.ink3} />
       <Text style={{ fontSize: 11, lineHeight: 13, fontWeight: atual ? "600" : "500", color: atual ? t.cores.acento : t.cores.ink3 }} numberOfLines={1}>{nome}</Text>

@@ -234,7 +234,7 @@ function ComposicaoDesempenho({ des, d, imp }: { des: any; d: any; imp: any }) {
         </Kpis>
       ) : null}
       <T v="p">Cada parte da carteira é comparada com a sua referência no período: renda variável (ações, FIIs, ETFs e cripto) com o Ibovespa, renda fixa com o CDI. O agro só rende na venda: entra apenas quando há venda no período, com o resultado de cada lote vendido (venda líquida contra o custo de entrada e os custos da atividade) contra o CDI do mesmo prazo, pesando pelo valor vendido. Igual à referência vale 50; acima, a nota sobe; abaixo, cai. A nota final pondera pelo valor de cada parte. Aportes e resgates não contam como rendimento.</T>
-      <Pressable onPress={() => vai("/ativos/rentabilidade")}><T style={{ fontSize: 14, color: t.cores.acento }}>Ver a rentabilidade completa ›</T></Pressable>
+      <Pressable onPress={() => vai("/ativos/rentabilidade")} accessibilityRole="link" style={{ minHeight: 44, justifyContent: "center" }}><T style={{ fontSize: 14, color: t.cores.acento }}>Ver a rentabilidade completa ›</T></Pressable>
     </View>
   );
 }

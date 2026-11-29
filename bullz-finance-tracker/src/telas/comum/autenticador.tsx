@@ -29,7 +29,7 @@ export function EscolheApp({ aoEscolher }: { aoEscolher?: (a: AppAutenticador | 
         {apps.map((a) => {
           const ativo = sel === a.id;
           return (
-            <Pressable key={a.id} accessibilityRole="radio" accessibilityState={{ checked: ativo }}
+            <Pressable key={a.id} accessibilityRole="radio" accessibilityState={{ checked: ativo }} aria-checked={ativo}
               onPress={() => { const novo = ativo ? null : a.id; setSel(novo); escolheApp(novo); aoEscolher?.(novo ? a : null); }}
               style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 980, borderWidth: 1.5,
                 borderColor: ativo ? t.cores.acento : t.cores.linha2, backgroundColor: ativo ? t.cores.acentoSuave : "transparent" }}>

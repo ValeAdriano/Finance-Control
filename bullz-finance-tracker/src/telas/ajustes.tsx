@@ -112,7 +112,7 @@ function ItemBloqueio() {
     <Item esquerda={<Icone nome="cadeado" tam={20} cor={ligado ? t.cores.verde : t.cores.ink2} />} detalheLinhas={3}
       titulo={`Bloquear com ${nome}`}
       detalhe={rec && !rec.pode ? "Cadastre biometria ou um PIN nas configurações do aparelho para usar." : "Pede ao abrir o app e ao voltar depois de um tempo fora. Vale só neste aparelho."}
-      direita={<Interruptor valor={ligado} aoMudar={muda} desabilitado={!rec || !rec.pode} />}>
+      direita={<Interruptor rotuloA11y={`Bloquear com ${nome}`} valor={ligado} aoMudar={muda} desabilitado={!rec || !rec.pode} />}>
       {ligado ? (
         <View style={{ marginTop: 10 }}>
           <Segmentado valor={String(minutos)} aoMudar={(v) => gravaBloqueio({ minutos: Number(v) })} rotuloA11y="Pedir depois de"
@@ -565,7 +565,7 @@ export default function Ajustes() {
                 opcoes={[{ v: "auto", rotulo: "Automático" }, { v: "claro", rotulo: "Claro" }, { v: "escuro", rotulo: "Escuro" }]} />} />
               <Item titulo="Modo privado" detalhe={Platform.OS === "web" && typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches
                   ? "borra os valores em reais; passe o mouse ou clique para ver" : "borra os valores em reais; toque num valor para vê-lo por 5 segundos"}
-                direita={<Interruptor valor={privado} aoMudar={() => alternaPrivado()} />} />
+                direita={<Interruptor rotuloA11y="Modo privado" valor={privado} aoMudar={() => alternaPrivado()} />} />
               {podeVibrar() ? <ItemVibracao /> : null}
             </Lista>
           </Secao>
@@ -589,7 +589,7 @@ export default function Ajustes() {
             <Lista>
               <Item esquerda={<IconeModulo nome="escudo" />} titulo="Ajudar a melhorar o app" detalheLinhas={3}
                 detalhe="registra de forma anônima as telas e botões que você usa — nunca valores, ativos, nome ou e-mail"
-                direita={<Interruptor valor={uso} aoMudar={async (v) => {
+                direita={<Interruptor rotuloA11y="Ajudar a melhorar o app" valor={uso} aoMudar={async (v) => {
                   setUso(v);
                   try { await FC.uso.defineConsentimento(v); ui.aviso(v ? "Obrigado! A coleta anônima está ligada" : "Coleta de uso desligada"); }
                   catch (err) { setUso(!v); ui.erro(err); }
@@ -616,7 +616,7 @@ export default function Ajustes() {
             <Lista>
               {FC.MODULOS.map((m: any) => (
                 <Item key={m.chave} esquerda={<IconeModulo nome={m.icone} />} titulo={m.nome} detalhe={m.desc} detalheLinhas={2}
-                  direita={<Interruptor valor={!!FC.modulo(m.chave)} aoMudar={(v) => mudaModulo(m, v)} />} />
+                  direita={<Interruptor rotuloA11y={m.nome} valor={!!FC.modulo(m.chave)} aoMudar={(v) => mudaModulo(m, v)} />} />
               ))}
             </Lista>
             <T v="p" style={{ marginTop: t.espaco.e3 }}>Desligar só esconde: o que você já cadastrou continua guardado e somando no patrimônio.</T>
@@ -679,6 +679,6 @@ function ItemVibracao() {
   const [ligada, setLigada] = useState(vibracaoLigada());
   return (
     <Item titulo="Vibração" detalhe="um toque leve ao trocar opções e ao salvar"
-      direita={<Interruptor valor={ligada} aoMudar={(v) => { ligaVibracao(v); setLigada(v); if (v) vibra.toque(); }} />} />
+      direita={<Interruptor rotuloA11y="Vibração" valor={ligada} aoMudar={(v) => { ligaVibracao(v); setLigada(v); if (v) vibra.toque(); }} />} />
   );
 }

@@ -45,11 +45,11 @@ function Bloco({ id, conteudo, oculto, arrastando, outroArrastando, dy, alca, ao
         paddingTop: 6, paddingHorizontal: 10, paddingBottom: 10, backgroundColor: arrastando ? t.cores.bg2 : t.cores.bg3,
         opacity: oculto ? 0.55 : outroArrastando ? 0.7 : 1, zIndex: arrastando ? 5 : 0, boxShadow: arrastando ? t.cores.sombraAlta : undefined,
         transform: arrastando ? [{ translateY: dy }] : [] } as any}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}>
         <View {...alca} accessible accessibilityRole="adjustable" accessibilityLabel={`Mover ${b.nome}`}
           accessibilityActions={[{ name: "increment", label: "Descer" }, { name: "decrement", label: "Subir" }]}
           onAccessibilityAction={(e: any) => aoMover(e.nativeEvent.actionName === "increment" ? 1 : -1)}
-          style={{ width: 40, height: 40, borderRadius: t.raios.xs, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acentoSuave,
+          style={{ width: 44, height: 44, borderRadius: t.raios.xs, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.acentoSuave,
             ...(Platform.OS === "web" ? { cursor: arrastando ? "grabbing" : "grab", touchAction: "none", userSelect: "none" } : {}) } as any}>
           <Icone nome="ordenar" tam={18} cor={t.cores.acento} />
         </View>
@@ -58,8 +58,8 @@ function Bloco({ id, conteudo, oculto, arrastando, outroArrastando, dy, alca, ao
           <T style={{ fontSize: 13.5, fontWeight: "600", color: t.cores.ink2 }} numberOfLines={1}>{b.nome}</T>
         </View>
         {b.fixo ? <View style={{ width: 40, alignItems: "center" }} accessibilityLabel="Sempre visível"><Icone nome="cadeado" tam={15} cor={t.cores.ink3} /></View> : (
-          <Pressable onPress={aoOlho} accessibilityRole="button" accessibilityState={{ selected: !oculto }} accessibilityLabel={`${oculto ? "Mostrar" : "Ocultar"} ${b.nome}`}
-            style={({ hovered }: any) => ({ width: 40, height: 40, borderRadius: t.raios.xs, alignItems: "center", justifyContent: "center", backgroundColor: hovered ? t.cores.campo : "transparent" })}>
+          <Pressable onPress={aoOlho} accessibilityRole="button" accessibilityState={{ selected: !oculto }} aria-pressed={!oculto} accessibilityLabel={`${oculto ? "Mostrar" : "Ocultar"} ${b.nome}`}
+            style={({ hovered }: any) => ({ width: 44, height: 44, borderRadius: t.raios.xs, alignItems: "center", justifyContent: "center", backgroundColor: hovered ? t.cores.campo : "transparent" })}>
             <Icone nome={oculto ? "olhoFechado" : "olho"} tam={18} cor={oculto ? t.cores.ink3 : t.cores.acento} />
           </Pressable>
         )}

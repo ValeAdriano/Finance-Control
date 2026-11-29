@@ -8,7 +8,7 @@ import { useTema } from "../tema";
 import { useEstado } from "../estado/app";
 import { Pagina } from "../casca/casca";
 import {
-  Anel, B, Botao, BotaoIcone, Cabecalho, Cartao, Detalhes, GrupoTitulo, Indicadores, Item, Kpi, Kpis, Mensagem, Pilula, Rs, Secao, T, Vazio,
+  Anel, B, Botao, BotaoIcone, Cabecalho, Cartao, ChipSugestao, Detalhes, GrupoTitulo, Indicadores, Item, Kpi, Kpis, Mensagem, Pilula, Rs, Secao, T, Vazio,
 } from "../ui/kit";
 import { Campo, CampoData, Entrada, Form, LinhaCampos, Segmentado, Seletor } from "../ui/campos";
 import { Icone } from "../ui/icone";
@@ -177,9 +177,7 @@ function Sugestoes({ valor, opcoes, aoEscolher }: { valor: string; opcoes: strin
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
       {lista.map((s) => (
-        <Pressable key={s} onPress={() => aoEscolher(s)} style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 980, backgroundColor: t.cores.campo }}>
-          <Text style={{ fontSize: 13, color: t.cores.ink }}>{s}</Text>
-        </Pressable>
+        <ChipSugestao key={s} onPress={() => aoEscolher(s)}>{s}</ChipSugestao>
       ))}
     </View>
   );
@@ -220,9 +218,7 @@ function DestinosDoPlano({ aoEscolher }: { aoEscolher: (v: string) => void }) {
     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
       <T style={{ fontSize: 13, color: t.cores.ink2 }}>do seu plano:</T>
       {alvos.slice(0, 6).map((s) => (
-        <Pressable key={s} onPress={() => aoEscolher(s)} accessibilityRole="button" style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 980, backgroundColor: t.cores.campo }}>
-          <Text style={{ fontSize: 13, color: t.cores.ink }}>{s}</Text>
-        </Pressable>
+        <ChipSugestao key={s} onPress={() => aoEscolher(s)}>{s}</ChipSugestao>
       ))}
     </View>
   );

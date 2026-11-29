@@ -2,9 +2,9 @@
  * cotação. O peso é opcional: quem não pesa o gado lança por cabeça e o
  * peso fica em "Mais detalhes"; quem já lançou algum peso vê como antes. */
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useTema } from "../../tema";
-import { Ajuda, B, Cartao, Detalhes, Item, Kpi, Kpis, Lista, Mensagem, Rs, T } from "../../ui/kit";
+import { Ajuda, B, Cartao, ChipSugestao, Detalhes, Item, Kpi, Kpis, Lista, Mensagem, Rs, T } from "../../ui/kit";
 import { Caixinha, Campo, CampoData, Entrada, Form, LinhaCampos, Segmentado, Seletor } from "../../ui/campos";
 import { Icone, type NomeIcone } from "../../ui/icone";
 import { folhaForm, sujo, ui, useSujo } from "../../ui/folha";
@@ -52,7 +52,7 @@ function EntradaSugerida({ valor, aoMudar, opcoes, ...resto }: { valor: string; 
       <Entrada valor={valor} aoMudar={aoMudar} autoCapitalize="words" {...resto} />
       {lista.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {lista.map((s) => <Pressable key={s} onPress={() => aoMudar(s)} style={{ paddingVertical: 4, paddingHorizontal: 10, borderRadius: 980, backgroundColor: t.cores.campo }}><Text style={{ fontSize: 13, color: t.cores.ink }}>{s}</Text></Pressable>)}
+          {lista.map((s) => <ChipSugestao key={s} onPress={() => aoMudar(s)}>{s}</ChipSugestao>)}
         </View>
       ) : null}
     </View>

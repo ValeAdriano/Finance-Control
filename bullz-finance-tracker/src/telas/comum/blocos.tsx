@@ -264,7 +264,7 @@ function BotaoComparar({ k, ativo, onPress }: { k: "selic" | "ibov"; ativo: bool
   const t = useTema();
   const [borda, cor, fundo] = k === "selic" ? [t.cores.s3, t.cores.amarelo, t.cores.amareloSuave] : [t.cores.s4, t.cores.roxo, t.cores.roxoSuave];
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: ativo }}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: ativo }} aria-pressed={ativo}
       style={{ borderWidth: 1.5, borderColor: ativo ? borda : t.cores.linha2, backgroundColor: ativo ? fundo : "transparent",
         borderRadius: 980, paddingVertical: 5, paddingHorizontal: 12, minHeight: 44, justifyContent: "center" }}>
       <Text style={{ fontSize: 13.5, color: ativo ? cor : t.cores.ink2, fontWeight: ativo ? "600" : "400" }}>{k === "selic" ? "Selic" : "Ibovespa"}</Text>

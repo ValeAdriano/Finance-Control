@@ -167,9 +167,9 @@ function Aberta({ n, fechar }: { n: Noticia; fechar: () => void }) {
     <Reanimated.View style={[{ flex: 1, backgroundColor: t.cores.bg }, estilo]}>
       <GestureDetector gesture={pan}>
         <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 12, flexDirection: "row", justifyContent: "flex-end" }}>
-          <Pressable onPress={fechar} accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={10}
-            style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.campo }}>
-            <Icone nome="fechar" tam={18} />
+          <Pressable onPress={fechar} accessibilityRole="button" accessibilityLabel="Fechar"
+            style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: t.cores.campo }}><Icone nome="fechar" tam={18} /></View>
           </Pressable>
         </View>
       </GestureDetector>
@@ -205,7 +205,7 @@ function BotaoRedondo({ icone, rotulo, onPress, ativo, desabilitado, grande }: {
   const t = useTema();
   const tam = grande ? 56 : 48;
   return (
-    <Pressable onPress={onPress} disabled={desabilitado} accessibilityRole="button" accessibilityLabel={rotulo} accessibilityState={{ disabled: !!desabilitado, selected: !!ativo }}
+    <Pressable onPress={onPress} disabled={desabilitado} accessibilityRole="button" accessibilityLabel={rotulo} accessibilityState={{ disabled: !!desabilitado, selected: !!ativo }} aria-pressed={ativo}
       style={({ pressed }) => ({ width: tam, height: tam, borderRadius: tam / 2, alignItems: "center", justifyContent: "center",
         backgroundColor: ativo ? t.cores.verde : t.cores.bg2, borderWidth: 1, borderColor: t.cores.linha, opacity: desabilitado ? 0.35 : pressed ? 0.7 : 1,
         boxShadow: t.cores.sombra } as any)}>
