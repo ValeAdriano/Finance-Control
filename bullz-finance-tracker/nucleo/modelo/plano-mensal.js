@@ -296,5 +296,7 @@
     return linha;
   }
 
-  FC.planoMensal = { paraBanco, COLUNAS, gera, previsto, reprevisto, rendaMudou, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
+  // fechado é histórico
+  const podeExcluir = (p) => !!p && (p.status === "rascunho" || p.status === "ativo");
+  FC.planoMensal = { podeExcluir, paraBanco, COLUNAS, gera, previsto, reprevisto, rendaMudou, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
 })();

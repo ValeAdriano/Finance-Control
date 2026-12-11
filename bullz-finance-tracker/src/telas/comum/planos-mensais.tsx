@@ -90,6 +90,12 @@ function usePlano(p: any, e: any) {
       { titulo: `Fechar ${nomeMes(p.mes)}?`, botao: "Fechar o mês" });
     if (ok) await salva({ status: "fechado", fechado_em: new Date().toISOString(), ...FC.planoMensal.realizado(p, e) }, `Plano de ${nomeMes(p.mes)} fechado`);
   };
+  const excluir = async () => {
+    const ok = await ui.confirma(p.status === "ativo" ? `O plano de ${nomeMes(p.mes)} e a divisão por destino somem. Os aportes continuam lançados; se você planejar o mês de novo, eles voltam a contar.` : "O rascunho some e você pode planejar o mês de novo.",
+      { titulo: `Excluir o plano de ${nomeMes(p.mes)}?`, botao: "Excluir", perigo: true });
+    if (!ok) return;
+    try { await FC.db.apagar("planos_mensais", p.id); await depoisDeMudar(`Plano de ${nomeMes(p.mes)} excluído`); } catch (err) { ui.erro(err); }
+  };
 
   // quanto do plano foi cumprido (o que passou num destino não cobre o que faltou em outro)
   const cumprido = Math.min(100, i.pct_executado || 0);
@@ -111,7 +117,7 @@ function usePlano(p: any, e: any) {
       {i.hierarquia_violacoes.length > 1 ? ` (e mais ${i.hierarquia_violacoes.length - 1})` : ""}
       {i.violacao_aceita ? ". Você aceitou isso ao ativar o plano." : ""}
     </Aviso>);
-  return { i, destinos, fechado, cumprido, linhaMeta, corPct, hierarquiaOff, avisos, ativar, fechar, rendaMudou, avisoRenda, atualizar };
+  return { i, destinos, fechado, cumprido, linhaMeta, corPct, hierarquiaOff, avisos, ativar, fechar, excluir, rendaMudou, avisoRenda, atualizar };
 }
 type Plano = ReturnType<typeof usePlano>;
 
@@ -198,6 +204,7 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
           <T v="dica" style={{ flexShrink: 1 }}>congela o realizado no histórico</T>
         </View>
       ) : null}
+      {FC.planoMensal.podeExcluir(p) ? <Botao variante="perigo" pequeno icone="lixo" onPress={pl.excluir} style={{ alignSelf: "flex-start", marginTop: 8 }}>Excluir plano</Botao> : null}
     </View>
   );
 }

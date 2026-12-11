@@ -50,13 +50,6 @@
     return mesDe(g.inicio) <= mes && (!fim || mesDe(fim) >= mes);
   }
 
-  // "encerrado" | "futuro" | null, na mesma régua do valeNoMes
-  function situacaoNoMes(g, mes) {
-    const fim = fimDosPagamentos(g);
-    if (fim && mesDe(fim) < mes) return "encerrado";
-    return mesDe(g.inicio) > mes ? "futuro" : null;
-  }
-
   // a renda do mês (com proporcional e impostos do PJ) mora em FC.rendaMes (Marco 5)
   function rendaDoMes(ganhos, mes, parametros) {
     return FC.rendaMes.rendaDoMes(ganhos, mes, parametros || (FC.estado && FC.estado.base && FC.estado.base.parametros) || []);
@@ -70,6 +63,28 @@
       m--; if (!m) { m = 12; a--; }
     }
     return saida;
+  }
+
+  // os ganhos do mês (itens de rendaDoMes, com valor_mes), fixos por valor e extras do mais recente ao mais antigo
+  function ganhosDoMes(ganhos, mes) {
+    const l = rendaDoMes(ganhos, mes).itens;
+    return {
+      fixos: l.filter((g) => g.tipo !== "avulso").sort((a, b) => b.valor_mes - a.valor_mes),
+      extras: l.filter((g) => g.tipo === "avulso").sort((a, b) => (a.inicio < b.inicio ? 1 : a.inicio > b.inicio ? -1 : 0)),
+    };
+  }
+
+  // mês a mês, do mais recente (`ate`) ao primeiro com ganho; valor = valor_mes da renda
+  function historicoGanhos(ganhos, ate) {
+    const inicios = (ganhos || []).map((g) => g.inicio).filter(Boolean).sort();
+    if (!inicios.length) return [];
+    const [a1, m1] = mesDe(inicios[0]).split("-").map(Number), [a2, m2] = ate.split("-").map(Number);
+    const n = (a2 - a1) * 12 + (m2 - m1) + 1;
+    return mesesAte(ate, Math.max(n, 0)).reverse().map((mes) => {
+      const r = rendaDoMes(ganhos, mes, []);
+      const itens = r.itens.map((ganho) => ({ ganho, tipo: ganho.tipo, data: dataRecebimento(ganho, mes), valor: ganho.valor_mes }));
+      return { mes, total: r.total, itens };
+    }).filter((x) => x.itens.length);
   }
 
   // ---------------------------------------------------------------- destinos
@@ -276,5 +291,5 @@
     return saida.sort((x, y) => x.data.localeCompare(y.data));
   }
 
-  FC.salario = { fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes, situacaoNoMes };
+  FC.salario = { fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes, ganhosDoMes, historicoGanhos };
 })();

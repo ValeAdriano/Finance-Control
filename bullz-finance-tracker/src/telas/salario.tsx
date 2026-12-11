@@ -7,7 +7,7 @@ import { useTema } from "../tema";
 import { useEstado, rerender } from "../estado/app";
 import { useMedidas } from "../ui/medidas";
 import { Pagina } from "../casca/casca";
-import { B, Botao, BotaoIcone, Cabecalho, Cartao, Chip, Conta, Grade, Item, Kpi, KpiValor, Kpis, Lista, Mensagem, Pilula, Rs, Secao, T, Tabela, Trilha, Vazio, Valores } from "../ui/kit";
+import { B, Botao, BotaoIcone, Cabecalho, Cartao, Chip, Conta, Detalhes, Grade, Item, Kpi, KpiValor, Kpis, Lista, Mensagem, Pilula, Rs, Secao, T, Tabela, Trilha, Vazio, Valores } from "../ui/kit";
 import { Campo, CampoData, Entrada, Form, Interruptor, LinhaCampos, Segmentado, Seletor } from "../ui/campos";
 import { Icone } from "../ui/icone";
 import { ui, type ApiFolha, sujo, useSujo } from "../ui/folha";
@@ -236,8 +236,8 @@ export default function Salario() {
     return { mes: m, renda: g.renda.total, meta: g.valor_base, investido: FC.salario.investidoNoMes(b, m) };
   });
   const seq = sequencia();
-  const fixos = ganhos.filter((g: any) => g.tipo === "recorrente").sort((x: any, y: any) => (x.fim ? 1 : 0) - (y.fim ? 1 : 0) || y.valor - x.valor);
-  const avulsos = ganhos.filter((g: any) => g.tipo === "avulso").sort((x: any, y: any) => y.inicio.localeCompare(x.inicio)).slice(0, 24);
+  const { fixos, extras: avulsos } = FC.salario.ganhosDoMes(ganhos, mes);
+  const meses = FC.salario.historicoGanhos(ganhos, mes);
   const proximos = FC.salario.proximos(ganhos, FC.datas.hoje(), 2);
   const recebimentos = renda.itens.map((g: any) => ({ g, data: FC.salario.dataRecebimento(g, mes) })).sort((x: any, y: any) => (x.data || "9").localeCompare(y.data || "9"));
   const chipV = (rot: React.ReactNode, v: string) => <Chip><Text style={{ fontSize: 13, color: t.cores.ink2 }}>{rot} </Text><Rs style={{ fontSize: 13, fontWeight: "600" }}>{v}</Rs></Chip>;
@@ -341,19 +341,19 @@ export default function Salario() {
         </Cartao>
       </Secao>
 
-      <Secao titulo="Ganhos" sub="fixos valem todo mês; extras, só no mês em que caem">
+      <Secao titulo="Ganhos" sub={`do mês de ${nomeMes(mes).split(" de ")[0].toLowerCase()}`}>
         <Grade colunas={2}>
           <View>
             <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2, marginBottom: t.espaco.e3 }}>Todo mês</T>
             <Lista>
               {fixos.length ? fixos.map((g: any) => {
                 const regra = FC.salario.descreveRegra(g);
-                const sit = FC.salario.situacaoNoMes(g, hoje);
+                const dataRec = FC.salario.dataRecebimento(g, mes);
                 return (
                   <Item key={g.id} chevron onPress={() => formGanho(g)}
-                    titulo={<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><T style={{ fontWeight: "600", fontSize: 15, flexShrink: 1 }} numberOfLines={1}>{g.nome}</T>{sit === "encerrado" ? <View style={{ flexShrink: 0 }}><Pilula cor="cinza">encerrado</Pilula></View> : sit === "futuro" ? <View style={{ flexShrink: 0 }}><Pilula cor="azul">{`começa em ${FC.datas.mesAno(g.inicio)}`}</Pilula></View> : null}</View>}
-                    detalhe={`${regra ? regra + (FC.salario.valeNoMes(g, mes) ? " · " + FC.datas.br(FC.salario.dataRecebimento(g, mes)).slice(0, 5) : "") + " · " : ""}${FC.CATEGORIAS_GANHO[g.categoria]} · desde ${FC.datas.mesAno(g.inicio)}${g.fim ? " até " + FC.datas.mesAno(g.fim) : ""}`}
-                    valores={<Valores b={FC.fmt.brlTexto(g.valor)} small="por mês" />} />
+                    titulo={g.nome}
+                    detalhe={`${regra ? regra + (dataRec ? " · " + FC.datas.br(dataRec).slice(0, 5) : "") + " · " : ""}${FC.CATEGORIAS_GANHO[g.categoria]} · desde ${FC.datas.mesAno(g.inicio)}${g.fim ? " até " + FC.datas.mesAno(g.fim) : ""}`}
+                    valores={<Valores b={FC.fmt.brlTexto(g.valor_mes)} small="por mês" />} />
                 );
               }) : <Vazio icone="💼" titulo="Nenhum ganho fixo" texto="Salário, pró-labore, aluguel — o que entra todo mês." />}
             </Lista>
@@ -363,11 +363,26 @@ export default function Salario() {
             <Lista>
               {avulsos.length ? avulsos.map((g: any) => (
                 <Item key={g.id} chevron onPress={() => formGanho(g)} titulo={g.nome} detalhe={`${FC.CATEGORIAS_GANHO[g.categoria]} · ${FC.datas.br(g.inicio)}`}
-                  valores={<Valores b={FC.fmt.brlTexto(g.valor)} />} />
+                  valores={<Valores b={FC.fmt.brlTexto(g.valor_mes)} />} />
               )) : <Vazio icone="🎁" titulo="Nenhum extra" texto="Bônus, 13º, férias, freelas." />}
             </Lista>
           </View>
         </Grade>
+        {meses.length ? (
+          <Detalhes rotulo="Histórico de ganhos" tam={15} style={{ marginTop: t.espaco.e4 }}>
+            {meses.map((h: any) => (
+              <Detalhes key={h.mes} rotulo={`${nomeMes(h.mes)} · ${FC.fmt.brlTexto(h.total)}`} tam={14}>
+                <Cartao semPad>
+                  <Tabela minimo={640} onLinha={(k) => formGanho(h.itens[k].ganho)} cabecas={[{ t: "Ganho", largura: 180 }, { t: "Tipo" }, { t: "Categoria" }, { t: "Recebido em" }, { t: "Valor", n: true }]}
+                    linhas={h.itens.map((i: any) => [
+                      i.ganho.nome, i.tipo === "avulso" ? "Extra" : "Todo mês", FC.CATEGORIAS_GANHO[i.ganho.categoria] || "—",
+                      i.data ? FC.datas.br(i.data).slice(0, 5) : "no mês", { v: FC.fmt.brlTexto(i.valor), dinheiro: true },
+                    ])} />
+                </Cartao>
+              </Detalhes>
+            ))}
+          </Detalhes>
+        ) : null}
       </Secao>
     </Pagina>
   );

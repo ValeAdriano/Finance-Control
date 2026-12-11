@@ -95,3 +95,10 @@ test("A-16 · um ChipSugestao único, com 44, no lugar das cópias", () => {
     assert.doesNotMatch(le(f), /paddingVertical: 4, paddingHorizontal: 10, borderRadius: 980/, f);
   }
 });
+
+test("A-01 · linha tocável da Tabela tem role button e rótulo com o texto das células", () => {
+  const tag = comp(kit, "Tabela").match(/<Pressable key=\{i\} onPress=\{\(\) => onLinha[^>]*>/);
+  assert.ok(tag, "Pressable da linha não encontrado");
+  assert.match(tag[0], /accessibilityRole="button"/, "role");
+  assert.match(tag[0], /accessibilityLabel=/, "rótulo");
+});

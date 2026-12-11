@@ -867,8 +867,11 @@ export function Tabela({ cabecas, linhas, minimo = 560, destaque, onLinha }: {
               {cel.map((c: any, k: number) => celula(c, k, estilo))}
             </View>
           );
+          // células: string, número ou { v }; v que não é texto (ReactNode) fica de fora
+          const rotuloLinha = cel.map((c: any) => (c && typeof c === "object" && "v" in c ? c.v : c))
+            .filter((v: any) => typeof v === "string" || typeof v === "number").join(", ");
           return onLinha ? (
-            <Pressable key={i} onPress={() => onLinha(i)} style={({ hovered }: any) => (hovered ? { backgroundColor: t.cores.bg3 } : null)}>{linhaV}</Pressable>
+            <Pressable key={i} onPress={() => onLinha(i)} accessibilityRole="button" accessibilityLabel={rotuloLinha} style={({ hovered }: any) => (hovered ? { backgroundColor: t.cores.bg3 } : null)}>{linhaV}</Pressable>
           ) : <View key={i}>{linhaV}</View>;
         })}
       </View>
