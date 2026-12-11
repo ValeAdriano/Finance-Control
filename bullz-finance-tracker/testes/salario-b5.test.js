@@ -82,3 +82,7 @@ test("dica de Pilar usa o nome de pilaresLigados() ou não cita exemplo fixo", (
   assert.match(form, /você escolhe o ativo na hora de aportar\. Ativo\/Título: um investimento específico\./);
   assert.doesNotMatch(form, /ex\.: Ações/);
 });
+
+test("CartaoPlano não é remontado por key={JSON.stringify}", () => {
+  assert.doesNotMatch(fonte, /<CartaoPlano[^>]*key=\{JSON\.stringify/);
+});

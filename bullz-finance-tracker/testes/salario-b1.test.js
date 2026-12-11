@@ -104,3 +104,10 @@ test("fraseProximo: avulso sem regra e valor oculto", () => {
   const o = FC.salario.fraseProximo(proximo("2026-12-16"), "2026-12-11", true);
   assert.ok(o.includes("valor oculto")); assert.ok(!o.includes("280"));
 });
+
+test("resumoPlano: campos ausentes não geram undefined nem NaN", () => {
+  for (const modo of ["percentual", "valor", "fixo_mais_sobra"]) {
+    const r = FC.salario.resumoPlano({ modo, destinos: [], reinvestir_dividendos: false });
+    assert.doesNotMatch(r, /undefined|NaN/, `${modo}: ${r}`);
+  }
+});

@@ -262,11 +262,11 @@ export default function Salario() {
   const ganhos = b.ganhos || [];
   const guia = FC.salario.planoDoMes({ plano, ganhos, base: b, mes, dividendosDoMes: dividendosDoMes(mes) });
   const renda = guia.renda;
+  const ativo = FC.planoMensal.ativoDoMes(b.planosMensais || [], mes);
   const historico = FC.salario.mesesAte(hoje, 6).map((m: string) => {
     const g = FC.salario.planoDoMes({ plano, ganhos, base: b, mes: m, dividendosDoMes: 0 });
     return { mes: m, renda: g.renda.total, meta: g.valor_base, investido: FC.salario.investidoNoMes(b, m) };
   });
-  const ativo = FC.planoMensal.ativoDoMes(b.planosMensais || [], mes);
   // com plano ativo, o topo mostra a meta dele (a mesma do Guia); sem ele, o cálculo ao vivo
   const investir = ativo ? Number(ativo.meta_total) || 0 : guia.total;
   const seq = sequencia();
@@ -312,7 +312,7 @@ export default function Salario() {
             <Text style={{ fontSize: 13, color: t.cores.ink2 }}>Investir </Text><Rs style={{ fontSize: 13, fontWeight: "600" }}>{FC.fmt.brlTexto(investir)}</Rs>
             <Text style={{ fontSize: 13, color: t.cores.ink2 }}>{ativo ? (renda.total ? ` (${FC.fmt.num((investir / renda.total) * 100, 0)}%)` : "") : plano.modo !== "valor" ? ` (${FC.fmt.num(plano.percentual, 0)}%${guia.dividendos ? " + dividendos" : ""})` : ""}</Text>
           </Chip>
-          {chipV("Sobra para gastar", FC.fmt.brlTexto(Math.max(0, renda.total - investir)))}
+          {chipV("Sobra para gastar", FC.fmt.brlTexto(ativo ? Math.max(0, renda.total - investir) : Math.max(0, guia.sobra_renda)))}
         </View>
         {recebimentos.some((x: any) => x.data) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: t.espaco.e4 }}>
@@ -415,7 +415,7 @@ export default function Salario() {
         ) : null}
       </Secao>
 
-      <Secao><CartaoPlano key={JSON.stringify(plano)} plano={plano} ganhos={ganhos} /></Secao>
+      <Secao><CartaoPlano plano={plano} ganhos={ganhos} /></Secao>
 
       <PlanosMensais e={FC.estado} omitir={ativo?.id} />
 
@@ -424,7 +424,7 @@ export default function Salario() {
       <Secao titulo="Últimos 6 meses" sub="quanto entrou e quanto virou investimento">
         {estreito ? (
           <Lista>
-            {[...historico].reverse().map((h: any) => (
+            {[...historico].reverse().map((h: any) => h.mes === ativo?.mes ? { ...h, meta: Number(ativo.meta_total) || 0 } : h).map((h: any) => (
               <Item key={h.mes} titulo={nomeMes(h.mes)}
                 detalhe={<T style={{ fontSize: 13, color: t.cores.ink2 }}>
                   Investido <Rs style={{ fontSize: 13, color: t.cores.ink2 }}>{FC.fmt.brlTexto(h.investido)}</Rs>
@@ -435,8 +435,8 @@ export default function Salario() {
           </Lista>
         ) : (
           <Cartao semPad>
-            <Tabela cabecas={[{ t: "Mês", largura: 170 }, { t: "Renda", n: true }, { t: "Meta do plano", n: true }, { t: "Investido", n: true }, { t: "% da renda", n: true }, { t: "", largura: 150 }]}
-              linhas={[...historico].reverse().map((h: any) => [
+            <Tabela minimo={estreito ? undefined : 640} cabecas={[{ t: "Mês", largura: 170 }, { t: "Renda", n: true }, { t: "Meta do plano", n: true }, { t: "Investido", n: true }, { t: "% da renda", n: true }, { t: "", largura: 150 }]}
+              linhas={[...historico].reverse().map((h: any) => h.mes === ativo?.mes ? { ...h, meta: Number(ativo.meta_total) || 0 } : h).map((h: any) => [
                 nomeMes(h.mes), { v: FC.fmt.brlTexto(h.renda), dinheiro: true }, { v: h.meta ? FC.fmt.brlTexto(h.meta) : "—", dinheiro: true },
                 { v: FC.fmt.brlTexto(h.investido), dinheiro: true }, h.renda ? FC.fmt.num((h.investido / h.renda) * 100, 0) + "%" : "—",
                 { v: pilulaMeta(h) },

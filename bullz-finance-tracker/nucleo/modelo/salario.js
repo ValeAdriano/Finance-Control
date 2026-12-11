@@ -302,7 +302,7 @@
   function resumoPlano(p) {
     const brl = (v) => FC.fmt.brlTexto(v, 0);
     const n = (p.destinos || []).length;
-    const base = p.modo === "percentual" ? `${p.percentual}% da renda` : p.modo === "fixo_mais_sobra" ? `${brl(p.valor_fixo)} + sobra` : `${brl(p.valor)} por mês`;
+    const base = p.modo === "percentual" ? `${Number(p.percentual) || 0}% da renda` : p.modo === "fixo_mais_sobra" ? `${brl(Number(p.valor_fixo) || 0)} + sobra` : `${brl(Number(p.valor) || 0)} por mês`;
     return [base, n ? `${n} ${n === 1 ? "destino" : "destinos"}` : "nenhum destino definido", n && p.reinvestir_dividendos ? "reinveste dividendos" : null].filter(Boolean).join(" · ");
   }
   function rotuloMesStreak(x) {

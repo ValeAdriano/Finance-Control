@@ -41,6 +41,6 @@ test("não restou o botão antigo com aportarRapido direto", () => {
 test("topo: Investir e Sobra para gastar vêm do plano ativo, não de guia direto", () => {
   assert.match(fonte, /const investir\s*=\s*ativo\s*\?/);
   assert.match(fonte, /Investir <\/Text><Rs[^>]*>\{FC\.fmt\.brlTexto\(investir\)\}/);
-  assert.match(fonte, /chipV\("Sobra para gastar",[^\n]*\binvestir\b/);
-  assert.ok(!/chipV\("Sobra para gastar",[^\n]*guia\.sobra_renda/.test(fonte), "Sobra ainda usa guia.sobra_renda");
+  const chip = fonte.match(/chipV\("Sobra para gastar",[^\n]*/)[0];
+  assert.match(chip, /ativo\s*\?[^:]*\binvestir\b[^:]*:[^\n]*guia\.sobra_renda/, "sem plano ativo deve usar guia.sobra_renda; investir só no ramo ativo");
 });

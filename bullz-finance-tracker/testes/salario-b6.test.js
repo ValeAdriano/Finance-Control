@@ -59,3 +59,9 @@ test("Últimos 6 meses vira Lista de Item no celular", () => {
   assert.match(bloco, /estreito\s*\?/);
   assert.match(bloco, /<Lista>[\s\S]*<Item\b/);
 });
+
+test("Últimos 6 meses: meta do mês do plano ativo vem de ativo.meta_total", () => {
+  const i = fonte.indexOf('titulo="Últimos 6 meses"');
+  const bloco = fonte.slice(Math.max(0, i - 2500), i + 3000);
+  assert.match(bloco, /h\.mes\s*===\s*ativo\?*\.mes[^\n]*ativo\.meta_total|ativo\.meta_total[^\n]*h\.mes\s*===\s*ativo/);
+});
