@@ -348,9 +348,10 @@ export default function Salario() {
             <Lista>
               {fixos.length ? fixos.map((g: any) => {
                 const regra = FC.salario.descreveRegra(g);
+                const sit = FC.salario.situacaoNoMes(g, hoje);
                 return (
                   <Item key={g.id} chevron onPress={() => formGanho(g)}
-                    titulo={<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><T style={{ fontWeight: "600", fontSize: 15 }}>{g.nome}</T>{FC.salario.valeNoMes(g, hoje) ? null : <Pilula cor="cinza">encerrado</Pilula>}</View>}
+                    titulo={<View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}><T style={{ fontWeight: "600", fontSize: 15, flexShrink: 1 }} numberOfLines={1}>{g.nome}</T>{sit === "encerrado" ? <View style={{ flexShrink: 0 }}><Pilula cor="cinza">encerrado</Pilula></View> : sit === "futuro" ? <View style={{ flexShrink: 0 }}><Pilula cor="azul">{`começa em ${FC.datas.mesAno(g.inicio)}`}</Pilula></View> : null}</View>}
                     detalhe={`${regra ? regra + (FC.salario.valeNoMes(g, mes) ? " · " + FC.datas.br(FC.salario.dataRecebimento(g, mes)).slice(0, 5) : "") + " · " : ""}${FC.CATEGORIAS_GANHO[g.categoria]} · desde ${FC.datas.mesAno(g.inicio)}${g.fim ? " até " + FC.datas.mesAno(g.fim) : ""}`}
                     valores={<Valores b={FC.fmt.brlTexto(g.valor)} small="por mês" />} />
                 );

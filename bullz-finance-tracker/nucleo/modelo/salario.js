@@ -50,6 +50,13 @@
     return mesDe(g.inicio) <= mes && (!fim || mesDe(fim) >= mes);
   }
 
+  // "encerrado" | "futuro" | null, na mesma régua do valeNoMes
+  function situacaoNoMes(g, mes) {
+    const fim = fimDosPagamentos(g);
+    if (fim && mesDe(fim) < mes) return "encerrado";
+    return mesDe(g.inicio) > mes ? "futuro" : null;
+  }
+
   // a renda do mês (com proporcional e impostos do PJ) mora em FC.rendaMes (Marco 5)
   function rendaDoMes(ganhos, mes, parametros) {
     return FC.rendaMes.rendaDoMes(ganhos, mes, parametros || (FC.estado && FC.estado.base && FC.estado.base.parametros) || []);
@@ -269,5 +276,5 @@
     return saida.sort((x, y) => x.data.localeCompare(y.data));
   }
 
-  FC.salario = { fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes };
+  FC.salario = { fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes, situacaoNoMes };
 })();

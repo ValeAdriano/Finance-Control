@@ -8521,6 +8521,13 @@ FC.config = {
     return mesDe(g.inicio) <= mes && (!fim || mesDe(fim) >= mes);
   }
 
+  // "encerrado" | "futuro" | null, na mesma régua do valeNoMes
+  function situacaoNoMes(g, mes) {
+    const fim = fimDosPagamentos(g);
+    if (fim && mesDe(fim) < mes) return "encerrado";
+    return mesDe(g.inicio) > mes ? "futuro" : null;
+  }
+
   // a renda do mês (com proporcional e impostos do PJ) mora em FC.rendaMes (Marco 5)
   function rendaDoMes(ganhos, mes, parametros) {
     return FC.rendaMes.rendaDoMes(ganhos, mes, parametros || (FC.estado && FC.estado.base && FC.estado.base.parametros) || []);
@@ -8740,7 +8747,7 @@ FC.config = {
     return saida.sort((x, y) => x.data.localeCompare(y.data));
   }
 
-  FC.salario = { fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes };
+  FC.salario = { fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes, situacaoNoMes };
 })();
 
 
@@ -9408,6 +9415,34 @@ FC.config = {
     };
   }
 
+  const aberto = (plano) => plano.status === "rascunho" || plano.status === "ativo";
+  // a regra vem do próprio plano: modo, valor fixo, proporção (meta/renda) ou valor; sem renda no plano, a proporção cai nas preferências
+  const regraDoPlano = (estado, plano) => {
+    if (!plano.modo) return estado.prefs.plano;
+    const r = Number(plano.contexto && plano.contexto.renda_total) || 0;
+    const regra = { ...estado.prefs.plano, modo: plano.modo, valor_fixo: plano.valor_fixo };
+    if (r > 0) regra.percentual = ((Number(plano.meta_total) || 0) / r) * 100;
+    if (plano.modo === "valor") regra.valor = Number(plano.meta_total) || 0;
+    return regra;
+  };
+
+  /** recalcula, com os ganhos de hoje, só os campos de um plano aberto que dependem da renda (não grava) */
+  function reprevisto(estado, plano) {
+    if (!aberto(plano)) throw new Error("só plano em rascunho ou ativo pode ter a renda atualizada");
+    const pv = previsto(estado, plano.mes, regraDoPlano(estado, plano));
+    return { renda_prevista: pv.renda_prevista, impostos_previstos: pv.impostos_previstos, despesas_previstas: pv.despesas_previstas,
+      sobra_prevista: pv.sobra_prevista, meta_total: pv.meta_total,
+      destinos: (plano.destinos || []).map((d) => d.tipo === "parcela" ? d : { ...d, valor: r2((pv.meta_total * (Number(d.pct) || 0)) / 100) }),
+      contexto: { ...(plano.contexto || {}), renda_total: pv.renda_total, despesas_origem: pv.despesas_origem } };
+  }
+
+  /** os ganhos de hoje dão renda ou meta diferente da congelada no plano aberto? */
+  function rendaMudou(estado, plano) {
+    if (!aberto(plano)) return false;
+    const pv = previsto(estado, plano.mes, regraDoPlano(estado, plano));
+    return Math.abs(pv.renda_total - FC.soma(plano.renda_prevista || [], (x) => Number(x.valor) || 0)) > 0.5;
+  }
+
   /** o melhor ativo de um grupo pela nota (sem cotação quebrada) */
   function sugestaoDoGrupo(dados, grupo) {
     const cands = (dados.ativos || []).filter((a) => a.na_carteira && !a.cotacao_quebrada && a.score != null && GRUPO[a.pilar] === grupo).sort((a, b) => b.score - a.score);
@@ -9562,7 +9597,7 @@ FC.config = {
     return linha;
   }
 
-  FC.planoMensal = { paraBanco, COLUNAS, gera, previsto, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
+  FC.planoMensal = { paraBanco, COLUNAS, gera, previsto, reprevisto, rendaMudou, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
 })();
 
 

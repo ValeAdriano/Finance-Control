@@ -61,6 +61,14 @@ function usePlano(p: any, e: any) {
   const salva = async (campos: any, msg: string) => {
     try { await FC.db.atualizar("planos_mensais", p.id, campos); await depoisDeMudar(msg); } catch (err) { ui.erro(err); }
   };
+  let rendaMudou = false, avisoRenda = "";
+  try {
+    rendaMudou = FC.planoMensal.rendaMudou(e, p);
+    if (rendaMudou) avisoRenda = `Seus ganhos mudaram: a meta passa de ${brl(Number(p.meta_total) || 0)} para ${brl(FC.planoMensal.reprevisto(e, p).meta_total)}.`;
+  } catch { rendaMudou = false; }
+  const atualizar = async () => {
+    try { await salva(FC.planoMensal.paraBanco(FC.planoMensal.reprevisto(e, p)), "Renda prevista atualizada"); } catch (err) { ui.erro(err); }
+  };
   const ativar = async () => {
     const v = FC.planoMensal.validaDivisao(p, e);
     let aceitar = false;
@@ -103,7 +111,7 @@ function usePlano(p: any, e: any) {
       {i.hierarquia_violacoes.length > 1 ? ` (e mais ${i.hierarquia_violacoes.length - 1})` : ""}
       {i.violacao_aceita ? ". Você aceitou isso ao ativar o plano." : ""}
     </Aviso>);
-  return { i, destinos, fechado, cumprido, linhaMeta, corPct, hierarquiaOff, avisos, ativar, fechar };
+  return { i, destinos, fechado, cumprido, linhaMeta, corPct, hierarquiaOff, avisos, ativar, fechar, rendaMudou, avisoRenda, atualizar };
 }
 type Plano = ReturnType<typeof usePlano>;
 
@@ -173,6 +181,13 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
           {rendaPrevista.length ? <T v="peq">{`Renda prevista ${brl(i.renda_prevista)}: ${rendaPrevista.map((r: any) => `${r.origem || r.nome} ${brl(r.valor)}`).join(" + ")}`}</T> : null}
           {i.renda_real != null ? <T v="peq">{`Renda real ${brl(i.renda_real)}${i.sobra_real != null ? ` · sobra ${brl(i.sobra_real)}` : ""}`}</T> : null}
           {notas.map((c: string, k: number) => <T key={k} v="peq">{Maiuscula(c)}</T>)}
+        </View>
+      ) : null}
+
+      {pl.rendaMudou ? (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <T v="peq" style={{ flexShrink: 1 }}>{pl.avisoRenda}</T>
+          <Botao variante="sec" pequeno onPress={pl.atualizar}>Atualizar renda prevista</Botao>
         </View>
       ) : null}
 
