@@ -140,7 +140,7 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
       <Lista style={{ boxShadow: "none" } as any}>
         {i.execucao.map((x: any, k: number) => {
           const s = FC.planoMensal.situacao(x, fechado);
-          const acao = FC.salario.acaoAportar(x, -x.desvio, p.mes === mesCorrente);
+          const acao = FC.salario.acaoAportar(x, -x.desvio, !fechado && p.mes === mesCorrente);
           const d = destinos[k];
           return (
             <Item key={k}
@@ -154,7 +154,7 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
                 <Rs style={{ fontWeight: "600" }}>{brl(x.aportado)}</Rs>
                 <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>{`de ${brl(x.previsto)}`}</T>
               </View>}
-              direita={acao ? <Botao variante="sec" pequeno onPress={() => ("rota" in acao ? router.push(acao.rota as any) : FC.aportarRapido(acao.rapido))}>{acao.rotulo}</Botao> : null} />
+              direita={acao ? <Botao variante="sec" pequeno rotuloA11y={`${acao.rotulo} em ${Maiuscula(x.rotulo || "")}`} onPress={() => ("rota" in acao ? router.push(acao.rota as any) : FC.aportarRapido(acao.rapido))}>{acao.rotulo}</Botao> : null} />
           );
         })}
         {i.fora.map((a: any, k: number) => (
@@ -223,7 +223,7 @@ export function CartaoMes({ p, e, guia, dividendos }: { p: any; e: any; guia?: b
         {guia ? (
           <Kpis>
             <Kpi rotulo="Investir no mês" valor={brl(i.meta)} dinheiro />
-            <Kpi rotulo="Já aportado no plano" valor={<KpiValor dinheiro cls={i.aportado >= i.meta - 0.5 ? "pos" : null}>{brl(i.aportado)}</KpiValor>}
+            <Kpi rotulo="Já aportado no plano" valor={<KpiValor dinheiro cls={i.meta > 0 && i.aportado >= i.meta - 0.5 ? "pos" : null}>{brl(i.aportado)}</KpiValor>}
               peq={i.investido - i.aportado > 0.5 ? `investido no mês: ${brl(i.investido)}` : undefined} />
             <Kpi rotulo="Falta" valor={brl(Math.max(0, i.meta - i.aportado))} dinheiro />
           </Kpis>
@@ -295,7 +295,7 @@ export function PlanosMensais({ e, omitir }: { e: any; omitir?: string }) {
   const atual = FC.datas.hoje().slice(0, 7);
   const ultimo = planos[0] ? planos[0].mes : null;
   const proximo = ultimo && ultimo >= atual ? FC.rendaMes.seguinte(ultimo) : atual;
-  const abertos = planos.filter((p) => p.status !== "fechado" && p.id !== omitir);
+  const abertos = planos.filter((p) => p.status !== "fechado" && (omitir == null || p.id !== omitir));
   const fechados = planos.filter((p) => p.status === "fechado");
   const criar = async () => {
     try {

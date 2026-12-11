@@ -24,7 +24,7 @@ test("B2 · CartaoMes exportado, com guia e dividendos; PlanosMensais aceita omi
 test("B2 · fora o gráfico, o texto antigo e o status cru", () => {
   assert.doesNotMatch(fonte, /Grafico12/);
   assert.doesNotMatch(fonte, /Divisão do que entrou/);
-  assert.doesNotMatch(fonte, />\{p\.status\}</);
+  assert.doesNotMatch(fonte, /\{p\.status\}<\/Pilula>/, "status cru na Pilula");
   assert.match(fonte, /Divisão do que foi aportado/);
 });
 
@@ -32,6 +32,29 @@ test("B2 · reconstruído ganha o texto acessível", () => {
   assert.match(fonte, /recriado a partir dos aportes/);
 });
 
-test("B2 · com guia: Kpis com Investir no mês, Já aportado no plano e Falta", () => {
-  for (const s of ["Kpis", "Investir no mês", "Já aportado no plano", "Falta", "de dividendos do mês para reinvestir"]) assert.ok(fonte.includes(s), s);
+const bloco = (fonte.match(/\{guia \? \(\s*(<Kpis>[\s\S]*?<\/Kpis>)\s*\) : \(/) || [])[1] || "";
+
+test("B2 · com guia: <Kpis> no ramo guia com Investir no mês, Já aportado no plano e Falta", () => {
+  assert.ok(bloco, "ramo `guia ? (<Kpis>…</Kpis>) : (` existe");
+  for (const s of ["Investir no mês", "Já aportado no plano", "Falta"]) assert.ok(bloco.includes(`rotulo="${s}"`), s);
+  assert.ok(fonte.includes("de dividendos do mês para reinvestir"));
+});
+
+test("B2 · linhaMeta não é renderizada no ramo guia", () => {
+  assert.ok(!bloco.includes("linhaMeta"));
+  assert.match(fonte, /\{guia \? null : <T[^\n]*\{linhaMeta\}<\/T>\}/);
+});
+
+test("B2 · acaoAportar recebe terceiro argumento com !fechado", () => {
+  assert.match(fonte, /acaoAportar\([^,()]+,\s*[^,]+,\s*!fechado\b[^;\n]*\)/);
+});
+
+test("B2 · omitir é seguro para id ausente", () => {
+  assert.match(fonte, /omitir == null \|\||omitir === undefined \|\|/);
+});
+
+test("B2 · botões por destino: variante sec e rótulo acessível com o destino", () => {
+  const m = fonte.match(/<Botao variante="sec"[^\n]*acao\.rotulo[^\n]*<\/Botao>/);
+  assert.ok(m, "botão do destino");
+  assert.match(m[0], /rotuloA11y=\{`[^`]*\$\{[^`]*\} em \$\{/, "rotuloA11y com `… em <destino>`");
 });
