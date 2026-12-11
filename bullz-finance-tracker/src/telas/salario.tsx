@@ -124,7 +124,7 @@ function opcoesAlvo(tipo: string, sel: string | null) {
   return lista.length ? lista.map((x) => ({ v: x, rotulo: x })) : [{ v: "", rotulo: tipo === "ativo" ? "cadastre um ativo primeiro" : "cadastre um título primeiro" }];
 }
 
-function CartaoPlano({ plano, rendaFixa, ganhos }: { plano: any; rendaFixa: number; ganhos: any[] }) {
+function FormPlano({ plano, ganhos, api }: { plano: any; ganhos: any[]; api: ApiFolha }) {
   const t = useTema();
   const { estreito } = useMedidas();
   const [modo, setModo] = useState(plano.modo === "valor" || plano.modo === "fixo_mais_sobra" ? plano.modo : "percentual");
@@ -133,25 +133,24 @@ function CartaoPlano({ plano, rendaFixa, ganhos }: { plano: any; rendaFixa: numb
   const [val, setVal] = useState(String(plano.valor ?? "").replace(".", ","));
   const [reinv, setReinv] = useState(!!plano.reinvestir_dividendos);
   const [dest, setDest] = useState<any[]>(plano.destinos.map((d: any) => ({ ...d, pct: d.pct ?? "" })));
+  useSujo(api, [modo, fixo, pct, val, reinv, dest]);
   const soma = FC.soma(dest, (d: any) => FC.lerNum(String(d.pct)) || 0);
   const r = FC.salario.rendaDoMes(ganhos, FC.datas.hoje().slice(0, 7));
   const pctN = FC.lerNum(pct) || 0;
   const muda = (i: number, campo: string, v: any) => setDest(dest.map((d, k) => (k === i ? { ...d, [campo]: v, ...(campo === "tipo" ? { alvo: opcoesAlvo(v, null)[0]?.v ?? null } : {}) } : d)));
-  const salvar = async () => {
+  FormPlano.salvar.set(api.id, async () => {
     const destinos = dest.map((d) => ({ tipo: d.tipo, alvo: d.alvo || opcoesAlvo(d.tipo, null)[0]?.v, pct: FC.lerNum(String(d.pct)) || 0 })).filter((d) => d.alvo && d.pct > 0);
     const s = FC.soma(destinos, (d: any) => d.pct);
     if (destinos.length && Math.abs(s - 100) > 0.5) { ui.aviso(`Os destinos somam ${FC.fmt.num(s, 0)}% — ajuste para 100%.`, "erro"); return; }
     const novo = { modo, percentual: pctN, valor: FC.lerNum(val) || 0, valor_fixo: FC.lerNum(fixo) || 0, reinvestir_dividendos: reinv, destinos,
       // o destino é a fonte; o booleano é derivado (FC.salario.destinoProventos)
       destino_proventos: reinv ? (FC.estado?.prefs?.proventos?.destino === "caixa" ? "caixa" : "mesmo_ativo") : "caixa" };
-    try { await FC.db.gravaPrefs({ plano: novo }); await depoisDeMudar("Plano salvo — as projeções já usam ele"); } catch (err) { ui.erro(err); }
-  };
+    try { await FC.db.gravaPrefs({ plano: novo }); api.fechar(); await depoisDeMudar("Plano salvo — as projeções já usam ele"); } catch (err) { ui.erro(err); }
+  });
   return (
-    <Cartao>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: t.espaco.e3, marginBottom: t.espaco.e3 }}>
-        <T v="h3">Seu plano</T>
-        <Segmentado valor={modo} aoMudar={setModo} rotuloA11y="Modo do plano" opcoes={[{ v: "percentual", rotulo: "% da renda" }, { v: "valor", rotulo: "Valor fixo" }, { v: "fixo_mais_sobra", rotulo: "Fixo + sobra" }]} />
-      </View>
+    <Form>
+      <Segmentado valor={modo} aoMudar={setModo} rotuloA11y="Modo do plano" opcoes={[{ v: "percentual", rotulo: "% da renda" }, { v: "valor", rotulo: "Valor fixo" }, { v: "fixo_mais_sobra", rotulo: "Fixo + sobra" }]} />
+      {modo === "fixo_mais_sobra" ? <T style={{ fontSize: 12, color: t.cores.ink3 }}>Fixo + sobra: um valor fixo todo mês e, no fechamento, o que sobrar da renda depois de impostos e despesas.</T> : null}
       <LinhaCampos>
         {modo === "fixo_mais_sobra"
           ? <Campo rotulo="Fixo por mês (R$)" dica="Mais a sobra: renda − impostos − despesas − fixo, apurada no fechamento do mês.">
@@ -162,11 +161,12 @@ function CartaoPlano({ plano, rendaFixa, ganhos }: { plano: any; rendaFixa: numb
               <Entrada valor={pct} aoMudar={setPct} decimal accessibilityLabel="Percentual da renda" /></Campo>}
         <View style={{ justifyContent: "flex-end" }}><Interruptor valor={reinv} aoMudar={setReinv} rotulo="Reinvestir os dividendos do mês" /></View>
       </LinhaCampos>
-      <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2, marginTop: t.espaco.e4, marginBottom: t.espaco.e3 }}>Para onde vai o dinheiro</T>
+      <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2 }}>Para onde vai o dinheiro</T>
+      <T style={{ fontSize: 12, color: t.cores.ink3 }}>Pilar: um grupo inteiro (ex.: Ações), você escolhe o ativo na hora de aportar. Ativo/Título: um investimento específico.</T>
       <Lista style={{ boxShadow: "none" } as any}>
         {dest.map((d, i) => {
           const tipo = <Seletor compacto valor={d.tipo} aoMudar={(v) => muda(i, "tipo", v)} rotuloA11y="Tipo de destino"
-            opcoes={[{ v: "pilar", rotulo: "Pilar" }, { v: "ativo", rotulo: "Ativo" }, { v: "renda_fixa", rotulo: "Renda fixa" }]} />;
+            opcoes={[{ v: "pilar", rotulo: "Pilar" }, { v: "ativo", rotulo: "Ativo" }, { v: "renda_fixa", rotulo: "Título de renda fixa" }]} />;
           const alvo = <Seletor compacto valor={d.alvo ?? ""} aoMudar={(v) => muda(i, "alvo", v)} rotuloA11y="Destino" opcoes={opcoesAlvo(d.tipo, d.alvo)} />;
           const pctCampo = (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
@@ -202,16 +202,46 @@ function CartaoPlano({ plano, rendaFixa, ganhos }: { plano: any; rendaFixa: numb
           );
         })}
       </Lista>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: t.espaco.e3, marginTop: t.espaco.e3 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: t.espaco.e3 }}>
         <Botao variante="texto" pequeno icone="aportes" onPress={() => {
           const usados = new Set(dest.filter((d) => d.tipo === "pilar").map((d) => d.alvo));
           const livre = FC.pilaresLigados().find((p: any) => !usados.has(p.chave));
           setDest([...dest, { tipo: "pilar", alvo: livre ? livre.chave : "acoes", pct: Math.max(0, 100 - soma) }]);
-        }}>Destino</Botao>
+        }}>Adicionar destino</Botao>
         <T cls={Math.abs(soma - 100) < 0.5 ? "pos" : "neg"}>{`Soma: ${FC.fmt.num(soma, 0)}%`}</T>
-        <Botao onPress={salvar}>Salvar plano</Botao>
       </View>
-      <T v="p" style={{ marginTop: t.espaco.e3 }}>Os destinos podem ser um pilar inteiro (ex.: 25% em Real Estate) ou um ativo/título específico (ex.: 40% em BTC). A projeção usa este plano para simular os próximos anos, com a renda fixa mensal de <Rs style={{ fontSize: 13 }}>{FC.fmt.brlTexto(rendaFixa)}</Rs>.</T>
+      <T v="p">Os destinos podem ser um pilar inteiro (ex.: 25% em {FC.pilaresLigados()[0]?.nome ?? "Ações"}) ou um ativo/título específico (ex.: 40% em BTC). A projeção usa este plano para simular os próximos anos, com a renda recorrente de <Rs style={{ fontSize: 13 }}>{FC.fmt.brlTexto(r.fixa)}</Rs>.</T>
+    </Form>
+  );
+}
+FormPlano.salvar = new Map<number, () => Promise<void>>();
+
+export function formPlano(plano: any, ganhos: any[]) {
+  ui.folha({
+    titulo: "Editar plano",
+    sujo,
+    corpo: (api) => <FormPlano plano={plano} ganhos={ganhos} api={api} />,
+    rodape: (api) => (
+      <>
+        <Botao variante="sec" onPress={api.fechar}>Cancelar</Botao>
+        <Botao onPress={() => FormPlano.salvar.get(api.id)?.()}>Salvar</Botao>
+      </>
+    ),
+  });
+}
+
+function CartaoPlano({ plano, ganhos }: { plano: any; ganhos: any[] }) {
+  const t = useTema();
+  const editar = () => formPlano(plano, ganhos);
+  return (
+    <Cartao>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: t.espaco.e3 }}>
+        <View style={{ flexShrink: 1 }}>
+          <T v="h3">Seu plano</T>
+          <T v="p" style={{ marginTop: t.espaco.e1 }}>{FC.salario.resumoPlano(plano)}</T>
+        </View>
+        <Botao variante="sec" onPress={editar}>Editar plano</Botao>
+      </View>
     </Cartao>
   );
 }
@@ -331,7 +361,7 @@ export default function Salario() {
       <OrdemCerta e={FC.estado} />
       <PlanosMensais e={FC.estado} omitir={ativo?.id} />
 
-      <Secao><CartaoPlano key={JSON.stringify(plano)} plano={plano} rendaFixa={FC.salario.rendaDoMes(ganhos, hoje).fixa} ganhos={ganhos} /></Secao>
+      <Secao><CartaoPlano key={JSON.stringify(plano)} plano={plano} ganhos={ganhos} /></Secao>
 
       <Secao titulo="Últimos 6 meses" sub="quanto entrou e quanto virou investimento">
         <Cartao semPad>
