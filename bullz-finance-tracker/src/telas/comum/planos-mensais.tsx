@@ -1,14 +1,15 @@
 /* Linha do tempo dos planos mensais (Marco 8): cada mês com o plano salvo
  * (previsto) e o que foi executado; detalhe por destino; criar o plano do
- * mês seguinte a partir da previsão; gráfico de 12 meses.
+ * mês seguinte a partir da previsão.
  *
  * Fechado, o cartão responde três perguntas, nesta ordem: quanto entrou,
  * quanto do plano foi cumprido e se algo pede atenção. O resto (destino a
  * destino, divisão por classe, renda) fica atrás do "ver detalhes". */
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
+import { router } from "expo-router";
 import { corCss, useTema } from "../../tema";
-import { Botao, Cartao, Composicao, Item, Legenda, Lista, Pilula, Rs, Secao, T, Trilha } from "../../ui/kit";
+import { Botao, Cartao, Composicao, Item, Kpi, KpiValor, Kpis, Legenda, Lista, Pilula, Rs, Secao, T, Trilha } from "../../ui/kit";
 import { Icone } from "../../ui/icone";
 import { ui } from "../../ui/folha";
 import { depoisDeMudar } from "./dados";
@@ -35,13 +36,6 @@ function Aviso({ cor, icone, children }: { cor: "amarelo" | "vermelho" | "verde"
       <T style={{ flex: 1, fontSize: 13, lineHeight: 18, color: cor === "cinza" ? t.cores.ink2 : fg }}>{children}</T>
     </View>
   );
-}
-
-/** a situação de um destino: no alvo, passou ou falta */
-function situacao(x: any, fechado: boolean): { texto: string; cor: string } {
-  if (x.desvio < -0.5) return { texto: `${fechado ? "faltou" : "faltam"} ${brl(-x.desvio)}`, cor: "vermelho" };
-  if (x.desvio > 0.5) return { texto: `+${brl(x.desvio)} acima`, cor: "cinza" };
-  return { texto: "no alvo", cor: "verde" };
 }
 
 /** os aportes de um destino num resumo curto (o ativo já está no título) */
@@ -138,13 +132,15 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
   const t = useTema();
   const { i, destinos, fechado, hierarquiaOff } = pl;
   const grupos = (["rf", "acoes", "cripto"] as const).filter((g) => i.divisao_executada && i.divisao_executada[g] > 0.05);
+  const mesCorrente = FC.datas.hoje().slice(0, 7);
   const rendaPrevista = (p.renda_prevista || []).filter((r: any) => Number(r.valor) > 0);
   const notas = (p.contexto && p.contexto.mes_anterior) || [];
   return (
     <View style={{ gap: 16 }}>
       <Lista style={{ boxShadow: "none" } as any}>
         {i.execucao.map((x: any, k: number) => {
-          const s = situacao(x, fechado);
+          const s = FC.planoMensal.situacao(x, fechado);
+          const acao = FC.salario.acaoAportar(x, -x.desvio, p.mes === mesCorrente);
           const d = destinos[k];
           return (
             <Item key={k}
@@ -157,7 +153,8 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
               valores={<View style={{ alignItems: "flex-end", gap: 2 }}>
                 <Rs style={{ fontWeight: "600" }}>{brl(x.aportado)}</Rs>
                 <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>{`de ${brl(x.previsto)}`}</T>
-              </View>} />
+              </View>}
+              direita={acao ? <Botao variante="sec" pequeno onPress={() => ("rota" in acao ? router.push(acao.rota as any) : FC.aportarRapido(acao.rapido))}>{acao.rotulo}</Botao> : null} />
           );
         })}
         {i.fora.map((a: any, k: number) => (
@@ -171,7 +168,7 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
 
       {grupos.length ? (
         <View>
-          <T v="rot" style={{ marginBottom: 8 }}>Divisão do que entrou</T>
+          <T v="rot" style={{ marginBottom: 8 }}>Divisão do que foi aportado</T>
           <Composicao altura={10} partes={grupos.map((g) => ({ valor: i.divisao_executada[g], cor: COR_GRUPO[g] }))} />
           <Legenda itens={grupos.map((g) => ({ cor: COR_GRUPO[g], tipo: "quadrado" as const, rotulo: `${NOME_GRUPO[g]} ${pct0(i.divisao_executada[g])}` }))} />
           {hierarquiaOff && i.hierarquia_violacoes.length > 1 ? (
@@ -210,7 +207,7 @@ function Detalhes({ p, pl }: { p: any; pl: Plano }) {
 }
 
 /** o mês em aberto (ativo ou rascunho): cartão inteiro, com os destinos à vista */
-function CartaoMes({ p, e }: { p: any; e: any }) {
+export function CartaoMes({ p, e, guia, dividendos }: { p: any; e: any; guia?: boolean; dividendos?: number }) {
   const [aberto, setAberto] = useState(true);
   const pl = usePlano(p, e);
   const { i, cumprido, linhaMeta, corPct, avisos } = pl;
@@ -218,15 +215,24 @@ function CartaoMes({ p, e }: { p: any; e: any }) {
     <Cartao>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <T v="h3">{Maiuscula(nomeMes(p.mes))}</T>
-        <Pilula cor={STATUS[p.status]}>{p.status}</Pilula>
-        {p.origem === "reconstruido" ? <Pilula cor="cinza" semPonto>reconstruído</Pilula> : null}
+        <Pilula cor={STATUS[p.status]}>{FC.planoMensal.ROTULO_STATUS[p.status] || p.status}</Pilula>
+        {p.origem === "reconstruido" ? <View accessible accessibilityLabel="reconstruído: recriado a partir dos aportes" {...({ title: "recriado a partir dos aportes" } as any)}><Pilula cor="cinza" semPonto>reconstruído</Pilula></View> : null}
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12, marginTop: 14 }}>
-        <View style={{ flexShrink: 1 }}>
-          <T v="peq">investido no mês</T>
-          <Rs style={{ fontSize: 28, lineHeight: 34, fontWeight: "600", letterSpacing: -0.6 }}>{brl(i.investido)}</Rs>
-        </View>
+        {guia ? (
+          <Kpis>
+            <Kpi rotulo="Investir no mês" valor={brl(i.meta)} dinheiro />
+            <Kpi rotulo="Já aportado no plano" valor={<KpiValor dinheiro cls={i.aportado >= i.meta - 0.5 ? "pos" : null}>{brl(i.aportado)}</KpiValor>}
+              peq={i.investido - i.aportado > 0.5 ? `investido no mês: ${brl(i.investido)}` : undefined} />
+            <Kpi rotulo="Falta" valor={brl(Math.max(0, i.meta - i.aportado))} dinheiro />
+          </Kpis>
+        ) : (
+          <View style={{ flexShrink: 1 }}>
+            <T v="peq">investido no mês</T>
+            <Rs style={{ fontSize: 28, lineHeight: 34, fontWeight: "600", letterSpacing: -0.6 }}>{brl(i.investido)}</Rs>
+          </View>
+        )}
         {i.meta > 0 ? (
           <View style={{ alignItems: "flex-end" }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
@@ -238,7 +244,8 @@ function CartaoMes({ p, e }: { p: any; e: any }) {
         ) : null}
       </View>
       <View style={{ marginTop: 10 }}><Trilha altura={8} pct={cumprido} cor={corPct} /></View>
-      <T v="peq" style={{ marginTop: 8 }}>{linhaMeta}</T>
+      {guia ? null : <T v="peq" style={{ marginTop: 8 }}>{linhaMeta}</T>}
+      {(dividendos || 0) > 0.5 ? <T v="peq" style={{ marginTop: 8 }}>{`+ ${brl(dividendos || 0)} de dividendos do mês para reinvestir`}</T> : null}
       {avisos.length ? <View style={{ gap: 6, marginTop: 12 }}>{avisos}</View> : null}
 
       <View style={{ marginTop: 12 }}><Alternar aberto={aberto} onPress={() => setAberto(!aberto)} rotulo="Ver destinos e detalhes" /></View>
@@ -261,7 +268,7 @@ function LinhaMes({ p, e }: { p: any; e: any }) {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 }}>
             <T style={{ fontWeight: "600", fontSize: 15 }} numberOfLines={1}>{Maiuscula(nomeMes(p.mes))}</T>
-            {p.origem === "reconstruido" ? <Pilula cor="cinza" semPonto>reconstruído</Pilula> : null}
+            {p.origem === "reconstruido" ? <View accessible accessibilityLabel="reconstruído: recriado a partir dos aportes" {...({ title: "recriado a partir dos aportes" } as any)}><Pilula cor="cinza" semPonto>reconstruído</Pilula></View> : null}
             {avisos.length ? <Icone nome="alerta" tam={15} cor={i.fora_do_plano > 0.5 ? t.cores.vermelho : t.cores.amarelo} /> : null}
           </View>
           <Rs style={{ fontWeight: "600" }}>{brl(i.investido)}</Rs>
@@ -281,51 +288,14 @@ function LinhaMes({ p, e }: { p: any; e: any }) {
   );
 }
 
-/** meta × investido dos últimos 12 meses (só aparece com 2 meses ou mais) */
-function Grafico12({ planos, e }: { planos: any[]; e: any }) {
-  const t = useTema();
-  const ult = [...planos].sort((a, b) => a.mes.localeCompare(b.mes)).slice(-12);
-  if (ult.length < 2) return null;
-  const linhas = ult.map((p) => {
-    const i = FC.planoMensal.indicadores(p, e);
-    return { mes: p.mes, meta: i.meta, investido: i.investido, sobra: Number(p.sobra_real) || 0 };
-  });
-  const temSobra = linhas.some((l) => l.sobra > 0);
-  const max = Math.max(1, ...linhas.map((l) => Math.max(l.meta, l.investido, temSobra ? l.sobra : 0)));
-  const ALTURA = 120;
-  const barra = (v: number, cor: string) => <View style={{ flex: 1, maxWidth: 12, height: Math.max(2, (Math.max(0, v) / max) * ALTURA), backgroundColor: cor, borderRadius: 3 }} />;
-  return (
-    <Cartao>
-      <T v="rot" style={{ marginBottom: 12 }}>Meta × investido</T>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6, height: ALTURA + 22 }}>
-        {linhas.map((l) => (
-          <View key={l.mes} style={{ flex: 1, alignItems: "center", gap: 6 }}>
-            <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 2, alignSelf: "stretch" }}>
-              {barra(l.meta, t.cores.campo)}{barra(l.investido, l.investido >= l.meta - 0.5 ? t.cores.verde : t.cores.acento)}
-              {temSobra ? barra(l.sobra, t.cores.ink3) : null}
-            </View>
-            <T style={{ fontSize: 11, color: t.cores.ink2 }}>{FC.planoMensal.nomeMes(l.mes).slice(0, 3)}</T>
-          </View>
-        ))}
-      </View>
-      <Legenda itens={[
-        { cor: t.cores.campo, tipo: "quadrado", rotulo: "meta" },
-        { cor: t.cores.verde, tipo: "quadrado", rotulo: "investido (meta batida)" },
-        { cor: t.cores.acento, tipo: "quadrado", rotulo: "investido (abaixo da meta)" },
-        ...(temSobra ? [{ cor: t.cores.ink3, tipo: "quadrado" as const, rotulo: "sobra real" }] : []),
-      ]} />
-    </Cartao>
-  );
-}
-
-export function PlanosMensais({ e }: { e: any }) {
+export function PlanosMensais({ e, omitir }: { e: any; omitir?: string }) {
   const t = useTema();
   if (!FC.planoMensal || (FC.db.temTabela && !FC.db.temTabela("planos_mensais"))) return null;
   const planos = [...(e.base.planosMensais || [])].sort((a, b) => b.mes.localeCompare(a.mes));
   const atual = FC.datas.hoje().slice(0, 7);
   const ultimo = planos[0] ? planos[0].mes : null;
   const proximo = ultimo && ultimo >= atual ? FC.rendaMes.seguinte(ultimo) : atual;
-  const abertos = planos.filter((p) => p.status !== "fechado");
+  const abertos = planos.filter((p) => p.status !== "fechado" && p.id !== omitir);
   const fechados = planos.filter((p) => p.status === "fechado");
   const criar = async () => {
     try {
@@ -346,7 +316,6 @@ export function PlanosMensais({ e }: { e: any }) {
             <Lista>{fechados.map((p) => <LinhaMes key={p.id || p.mes} p={p} e={e} />)}</Lista>
           </View>
         ) : null}
-        <Grafico12 planos={planos} e={e} />
       </View>
     </Secao>
   );
