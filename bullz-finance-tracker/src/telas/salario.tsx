@@ -14,7 +14,7 @@ import { ui, type ApiFolha, sujo, useSujo } from "../ui/folha";
 import { CartaoSequencia, sequencia } from "./comum/sequencia";
 import { depoisDeMudar } from "./comum/dados";
 import FC from "../nucleo";
-import { PlanosMensais } from "./comum/planos-mensais";
+import { CartaoMes, PlanosMensais } from "./comum/planos-mensais";
 import { OrdemCerta } from "./comum/evolucao";
 
 let mesVisto: string | null = null;
@@ -235,6 +235,7 @@ export default function Salario() {
     const g = FC.salario.planoDoMes({ plano, ganhos, base: b, mes: m, dividendosDoMes: 0 });
     return { mes: m, renda: g.renda.total, meta: g.valor_base, investido: FC.salario.investidoNoMes(b, m) };
   });
+  const ativo = FC.planoMensal.ativoDoMes(b.planosMensais || [], mes);
   const seq = sequencia();
   const { fixos, extras: avulsos } = FC.salario.ganhosDoMes(ganhos, mes);
   const meses = FC.salario.historicoGanhos(ganhos, mes);
@@ -291,7 +292,9 @@ export default function Salario() {
       {seq ? <Secao titulo="Sequência de aportes" sub="meses seguidos batendo a meta do plano"><CartaoSequencia st={seq} /></Secao> : null}
 
       <Secao titulo="Guia do mês" sub="o que o plano manda aportar e quanto já foi">
-        {!plano.destinos.length ? (
+        {ativo ? (
+          <CartaoMes p={ativo} e={FC.estado} guia dividendos={plano.reinvestir_dividendos ? dividendosDoMes(mes) : 0} />
+        ) : !plano.destinos.length ? (
           <Lista><Vazio icone="🧭" titulo="Monte o seu plano" texto="Diga quanto da renda quer investir e para onde vai cada parte. Todo mês esta seção mostra o valor de cada aporte e o que falta." /></Lista>
         ) : !renda.total && plano.modo !== "valor" ? (
           <Mensagem tipo="info" icone="info">{`Cadastre seus ganhos para o plano calcular quanto investir em ${nomeMes(mes)}.`}</Mensagem>
@@ -315,9 +318,7 @@ export default function Salario() {
                     <Rs style={{ fontWeight: "600", fontSize: 15 }}>{FC.fmt.brlTexto(d.aportado)} de {FC.fmt.brlTexto(d.valor)}</Rs>
                     <T style={{ fontSize: 12.5, color: t.cores.ink2 }}>{d.falta > 0.5 ? <>falta <Rs style={{ fontSize: 12.5, color: t.cores.ink2 }}>{FC.fmt.brlTexto(d.falta)}</Rs></> : "completo"}</T>
                   </View>}
-                  direita={d.falta > 0.5 && mes === hoje ? (d.tipo !== "pilar"
-                    ? <Botao pequeno onPress={() => FC.aportarRapido({ tipo: d.tipo === "ativo" ? "ativo" : "caixa", nome: d.alvo, valor: d.falta })}>Aportar</Botao>
-                    : <Botao variante="sec" pequeno onPress={() => router.push("/aportes" as any)}>Aportar</Botao>) : null} />
+                  direita={(() => { const acao = FC.salario.acaoAportar(d, d.falta, mes === hoje); return acao ? <Botao variante="sec" pequeno rotuloA11y={`${acao.rotulo} em ${d.rotulo}`} onPress={() => ("rota" in acao ? router.push(acao.rota as any) : FC.aportarRapido(acao.rapido))}>{acao.rotulo}</Botao> : null; })()} />
               ))}
             </Lista>
             {guia.soma_pct && Math.abs(guia.soma_pct - 100) > 0.5 ? <T v="p" cls="neg" style={{ marginTop: t.espaco.e3 }}>{`Os destinos somam ${FC.fmt.num(guia.soma_pct, 0)}% — o valor foi dividido proporcionalmente.`}</T> : null}
@@ -326,7 +327,7 @@ export default function Salario() {
       </Secao>
 
       <OrdemCerta e={FC.estado} />
-      <PlanosMensais e={FC.estado} />
+      <PlanosMensais e={FC.estado} omitir={ativo?.id} />
 
       <Secao><CartaoPlano key={JSON.stringify(plano)} plano={plano} rendaFixa={FC.salario.rendaDoMes(ganhos, hoje).fixa} ganhos={ganhos} /></Secao>
 
