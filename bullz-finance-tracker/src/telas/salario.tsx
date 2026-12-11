@@ -150,10 +150,10 @@ function FormPlano({ plano, ganhos, api }: { plano: any; ganhos: any[]; api: Api
   return (
     <Form>
       <Segmentado valor={modo} aoMudar={setModo} rotuloA11y="Modo do plano" opcoes={[{ v: "percentual", rotulo: "% da renda" }, { v: "valor", rotulo: "Valor fixo" }, { v: "fixo_mais_sobra", rotulo: "Fixo + sobra" }]} />
-      {modo === "fixo_mais_sobra" ? <T style={{ fontSize: 12, color: t.cores.ink3 }}>Fixo + sobra: um valor fixo todo mês e, no fechamento, o que sobrar da renda depois de impostos e despesas.</T> : null}
+      <T style={{ fontSize: 12, color: t.cores.ink3 }}>Fixo + sobra: um valor fixo todo mês e, no fechamento, o que sobrar da renda depois de impostos e despesas.</T>
       <LinhaCampos>
         {modo === "fixo_mais_sobra"
-          ? <Campo rotulo="Fixo por mês (R$)" dica="Mais a sobra: renda − impostos − despesas − fixo, apurada no fechamento do mês.">
+          ? <Campo rotulo="Fixo por mês (R$)" dica="Mais a sobra, apurada no fechamento do mês.">
               <Entrada valor={fixo} aoMudar={setFixo} decimal accessibilityLabel="Valor fixo por mês" /></Campo>
           : modo === "valor"
           ? <Campo rotulo="Investir por mês (R$)"><Entrada valor={val} aoMudar={setVal} decimal accessibilityLabel="Investir por mês" /></Campo>
@@ -162,7 +162,7 @@ function FormPlano({ plano, ganhos, api }: { plano: any; ganhos: any[]; api: Api
         <View style={{ justifyContent: "flex-end" }}><Interruptor valor={reinv} aoMudar={setReinv} rotulo="Reinvestir os dividendos do mês" /></View>
       </LinhaCampos>
       <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2 }}>Para onde vai o dinheiro</T>
-      <T style={{ fontSize: 12, color: t.cores.ink3 }}>Pilar: um grupo inteiro (ex.: Ações), você escolhe o ativo na hora de aportar. Ativo/Título: um investimento específico.</T>
+      <T style={{ fontSize: 12, color: t.cores.ink3 }}>Pilar: um grupo inteiro (ex.: {FC.pilaresLigados()[0]?.nome ?? "um pilar"}), você escolhe o ativo na hora de aportar. Ativo/Título: um investimento específico.</T>
       <Lista style={{ boxShadow: "none" } as any}>
         {dest.map((d, i) => {
           const tipo = <Seletor compacto valor={d.tipo} aoMudar={(v) => muda(i, "tipo", v)} rotuloA11y="Tipo de destino"

@@ -46,7 +46,7 @@ test("formPlano abre ui.folha com FormPlano e rodapé Cancelar/Salvar", () => {
   assert.match(folhaPlano, /<FormPlano\b/);
   assert.match(folhaPlano, /Cancelar/);
   assert.match(folhaPlano, /FormPlano\.salvar\.get\(\s*api\.id\s*\)/);
-  assert.match(folhaPlano, /sujo/);
+  assert.match(folhaPlano, /^\s*sujo,/m);
 });
 
 test("salvar ok fecha a folha e só depois chama depoisDeMudar; validação de 100% mantida", () => {
@@ -69,8 +69,16 @@ test("exemplo usa pilaresLigados()[0]?.nome, não Real Estate fixo", () => {
   assert.doesNotMatch(fonte, /25% em Real Estate/);
 });
 
-test("dicas explicam Fixo + sobra e Pilar", () => {
-  assert.match(form, /Fixo \+ sobra/);
-  assert.match(form, /um valor fixo todo mês e, no fechamento, o que sobrar da renda depois de impostos e despesas/);
-  assert.match(form, /Pilar: um grupo inteiro \(ex\.: Ações\), você escolhe o ativo na hora de aportar\. Ativo\/Título: um investimento específico\./);
+test("dica Fixo + sobra fica sempre visível (fora de ramo condicional)", () => {
+  const txt = "Fixo + sobra: um valor fixo todo mês e, no fechamento, o que sobrar da renda depois de impostos e despesas.";
+  const i = form.indexOf(txt);
+  assert.ok(i >= 0, "texto da dica não encontrado em FormPlano");
+  const antes = form.slice(Math.max(0, i - 200), i);
+  assert.doesNotMatch(antes, /modo\s*===\s*"fixo_mais_sobra"\s*(\?|&&)/);
+});
+
+test("dica de Pilar usa o nome de pilaresLigados() ou não cita exemplo fixo", () => {
+  assert.match(form, /Pilar: um grupo inteiro/);
+  assert.match(form, /você escolhe o ativo na hora de aportar\. Ativo\/Título: um investimento específico\./);
+  assert.doesNotMatch(form, /ex\.: Ações/);
 });
