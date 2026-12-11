@@ -236,6 +236,8 @@ export default function Salario() {
     return { mes: m, renda: g.renda.total, meta: g.valor_base, investido: FC.salario.investidoNoMes(b, m) };
   });
   const ativo = FC.planoMensal.ativoDoMes(b.planosMensais || [], mes);
+  // com plano ativo, o topo mostra a meta dele (a mesma do Guia); sem ele, o cálculo ao vivo
+  const investir = ativo ? Number(ativo.meta_total) || 0 : guia.total;
   const seq = sequencia();
   const { fixos, extras: avulsos } = FC.salario.ganhosDoMes(ganhos, mes);
   const meses = FC.salario.historicoGanhos(ganhos, mes);
@@ -262,10 +264,10 @@ export default function Salario() {
           {renda.fixa ? chipV("Fixa", FC.fmt.brlTexto(renda.fixa)) : null}
           {renda.avulsa ? chipV("Extra", FC.fmt.brlTexto(renda.avulsa)) : null}
           <Chip icone={<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.cores.s1 }} />}>
-            <Text style={{ fontSize: 13, color: t.cores.ink2 }}>Investir </Text><Rs style={{ fontSize: 13, fontWeight: "600" }}>{FC.fmt.brlTexto(guia.total)}</Rs>
-            <Text style={{ fontSize: 13, color: t.cores.ink2 }}>{plano.modo !== "valor" ? ` (${FC.fmt.num(plano.percentual, 0)}%${guia.dividendos ? " + dividendos" : ""})` : ""}</Text>
+            <Text style={{ fontSize: 13, color: t.cores.ink2 }}>Investir </Text><Rs style={{ fontSize: 13, fontWeight: "600" }}>{FC.fmt.brlTexto(investir)}</Rs>
+            <Text style={{ fontSize: 13, color: t.cores.ink2 }}>{ativo ? (renda.total ? ` (${FC.fmt.num((investir / renda.total) * 100, 0)}%)` : "") : plano.modo !== "valor" ? ` (${FC.fmt.num(plano.percentual, 0)}%${guia.dividendos ? " + dividendos" : ""})` : ""}</Text>
           </Chip>
-          {chipV("Sobra para gastar", FC.fmt.brlTexto(Math.max(0, guia.sobra_renda)))}
+          {chipV("Sobra para gastar", FC.fmt.brlTexto(Math.max(0, renda.total - investir)))}
         </View>
         {recebimentos.some((x: any) => x.data) ? (
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: t.espaco.e4 }}>

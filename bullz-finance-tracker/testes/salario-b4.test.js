@@ -37,3 +37,10 @@ test("mantém os estados vazios", () => {
 test("não restou o botão antigo com aportarRapido direto", () => {
   assert.ok(!fonte.includes("<Botao pequeno onPress={() => FC.aportarRapido"));
 });
+
+test("topo: Investir e Sobra para gastar vêm do plano ativo, não de guia direto", () => {
+  assert.match(fonte, /const investir\s*=\s*ativo\s*\?/);
+  assert.match(fonte, /Investir <\/Text><Rs[^>]*>\{FC\.fmt\.brlTexto\(investir\)\}/);
+  assert.match(fonte, /chipV\("Sobra para gastar",[^\n]*\binvestir\b/);
+  assert.ok(!/chipV\("Sobra para gastar",[^\n]*guia\.sobra_renda/.test(fonte), "Sobra ainda usa guia.sobra_renda");
+});
