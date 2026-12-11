@@ -8762,7 +8762,34 @@ FC.config = {
     return saida.sort((x, y) => x.data.localeCompare(y.data));
   }
 
-  FC.salario = { fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes, ganhosDoMes, historicoGanhos };
+  // ação do botão de aporte num destino com falta; null quando não cabe
+  function acaoAportar(d, falta, mesCorrente) {
+    if (!(falta > 0.5) || !mesCorrente) return null;
+    if (d.tipo === "pilar" || d.tipo === "categoria") return { rotulo: "Escolher ativo", rota: "/aportes" };
+    if (d.tipo === "ativo") return { rotulo: "Aportar", rapido: { tipo: "ativo", nome: d.alvo, valor: falta } };
+    if (d.tipo === "renda_fixa" || d.tipo === "titulo_rf") return { rotulo: "Aportar", rapido: { tipo: "caixa", nome: d.alvo, valor: falta } };
+    return null;
+  }
+  function resumoPlano(p) {
+    const brl = (v) => FC.fmt.brlTexto(v, 0);
+    const n = (p.destinos || []).length;
+    const base = p.modo === "percentual" ? `${p.percentual}% da renda` : p.modo === "fixo_mais_sobra" ? `${brl(p.valor_fixo)} + sobra` : `${brl(p.valor)} por mês`;
+    return [base, n ? `${n} ${n === 1 ? "destino" : "destinos"}` : "nenhum destino definido", n && p.reinvestir_dividendos ? "reinveste dividendos" : null].filter(Boolean).join(" · ");
+  }
+  function rotuloMesStreak(x) {
+    const nome = FC.planoMensal.nomeMes(x.mes);
+    if (x.estado === "sem_meta") return `${nome}: sem meta`;
+    const t = { batido: "meta batida", abaixo: "abaixo da meta", andamento: "em andamento" }[x.estado] || x.estado;
+    return `${nome}: ${t}, ${FC.fmt.brlTexto(x.investido, 0)} de ${FC.fmt.brlTexto(x.meta, 0)}`;
+  }
+  function fraseProximo(p, hoje, ocultar) {
+    const dias = FC.datas.dias(hoje, p.data);
+    const regra = descreveRegra(p.ganho);
+    const quando = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`;
+    return `Próximo recebimento: ${p.ganho.nome} de ${ocultar ? "valor oculto" : FC.fmt.brlTexto(p.valor)} em ${FC.datas.br(p.data)} (${quando}${regra ? ", " + regra : ""}).`;
+  }
+
+  FC.salario = { acaoAportar, resumoPlano, rotuloMesStreak, fraseProximo, fixoMaisSobraDoMes, destinoProventos, reinvesteProventos, fimDosPagamentos, streak, investidoNoMes, aporteAgroNoMes, metaDoMes, dataRecebimento, descreveRegra, proximos, REGRAS_DIA, rendaDoMes, mesesAte, planoDoMes, dividendosDoMes, paraProjecao, aportadoNoMes, rotuloDestino, pilarDoDestino, valeNoMes, ganhosDoMes, historicoGanhos };
 })();
 
 
@@ -9614,7 +9641,17 @@ FC.config = {
 
   // fechado é histórico
   const podeExcluir = (p) => !!p && (p.status === "rascunho" || p.status === "ativo");
-  FC.planoMensal = { podeExcluir, paraBanco, COLUNAS, gera, previsto, reprevisto, rendaMudou, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
+  // situação de um destino: plano aberto não pinta de vermelho (o mês ainda corre)
+  function situacao(x, fechado) {
+    const brl = (v) => FC.fmt.brlTexto(v);
+    if (x.desvio < -0.5) return fechado ? { texto: `faltou ${brl(-x.desvio)}`, cor: "vermelho" } : { texto: `faltam ${brl(-x.desvio)}`, cor: "cinza" };
+    if (x.desvio > 0.5) return { texto: `+${brl(x.desvio)} acima`, cor: "cinza" };
+    return { texto: "no alvo", cor: "verde" };
+  }
+  const ROTULO_STATUS = { rascunho: "não ativado", ativo: "em andamento", fechado: "encerrado" };
+  const ativoDoMes = (planos, mes) => (planos || []).find((p) => p.status === "ativo" && p.mes === mes) || null;
+
+  FC.planoMensal = { situacao, ROTULO_STATUS, ativoDoMes, podeExcluir, paraBanco, COLUNAS, gera, previsto, reprevisto, rendaMudou, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
 })();
 
 

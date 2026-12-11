@@ -298,5 +298,15 @@
 
   // fechado é histórico
   const podeExcluir = (p) => !!p && (p.status === "rascunho" || p.status === "ativo");
-  FC.planoMensal = { podeExcluir, paraBanco, COLUNAS, gera, previsto, reprevisto, rendaMudou, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
+  // situação de um destino: plano aberto não pinta de vermelho (o mês ainda corre)
+  function situacao(x, fechado) {
+    const brl = (v) => FC.fmt.brlTexto(v);
+    if (x.desvio < -0.5) return fechado ? { texto: `faltou ${brl(-x.desvio)}`, cor: "vermelho" } : { texto: `faltam ${brl(-x.desvio)}`, cor: "cinza" };
+    if (x.desvio > 0.5) return { texto: `+${brl(x.desvio)} acima`, cor: "cinza" };
+    return { texto: "no alvo", cor: "verde" };
+  }
+  const ROTULO_STATUS = { rascunho: "não ativado", ativo: "em andamento", fechado: "encerrado" };
+  const ativoDoMes = (planos, mes) => (planos || []).find((p) => p.status === "ativo" && p.mes === mes) || null;
+
+  FC.planoMensal = { situacao, ROTULO_STATUS, ativoDoMes, podeExcluir, paraBanco, COLUNAS, gera, previsto, reprevisto, rendaMudou, execucao, validaDivisao, snapshot, realizado, reconstroi, indicadores, divisaoPorGrupo, comGrupo, aportesDoMes, nomeMes };
 })();
