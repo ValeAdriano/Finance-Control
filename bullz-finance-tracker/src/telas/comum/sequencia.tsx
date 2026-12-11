@@ -48,6 +48,7 @@ export function CartaoSequencia({ st }: { st: any }) {
   const t = useTema();
   const { estreito } = useMedidas();
   const acende = useComemoracao(st);
+  const frase = FraseSequencia({ st }); // sem hooks: chamada direta p/ saber se há frase
   const bola = (x: any) => x.estado === "batido" ? <Foguinho tam={estreito ? 18 : 22} aceso />
     : x.estado === "andamento" ? <Foguinho tam={estreito ? 22 : 26} aceso={false} pct={x.pct} />
     : x.estado === "abaixo" ? (
@@ -80,7 +81,7 @@ export function CartaoSequencia({ st }: { st: any }) {
           </View>
         ))}
       </View>
-      <T v="p" style={{ marginTop: t.espaco.e3 }}><FraseSequencia st={st} /></T>
+      {frase && <T v="p" style={{ marginTop: t.espaco.e3 }}>{frase}</T>}
     </Cartao>
   );
 }

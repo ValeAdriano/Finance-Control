@@ -14,7 +14,13 @@ test("B3 · FraseSequencia não manda mais aportar nos meses em andamento/abaixo
   assert.doesNotMatch(fonte, /Faltam/);
   assert.doesNotMatch(fonte, /para acender o foguinho/);
   assert.doesNotMatch(fonte, /para manter a sequência/);
-  assert.match(fonte, /return null/, "devolve null nesses estados");
+  const corpo = fonte.match(/export function FraseSequencia[\s\S]*?\n\}/);
+  assert.ok(corpo, "FraseSequencia existe");
+  assert.match(corpo[0], /return null/, "FraseSequencia devolve null nesses estados");
+});
+
+test("B3 · parágrafo da frase só existe quando há frase (sem marginTop vazio)", () => {
+  assert.match(fonte, /\{frase && <T v="p"|frase \? <T v="p"/, "parágrafo condicionado à frase");
 });
 
 test("B3 · frases de batido e sem_meta continuam", () => {
