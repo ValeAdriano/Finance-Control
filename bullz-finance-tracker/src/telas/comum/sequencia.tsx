@@ -6,7 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTema } from "../../tema";
 import { useMedidas } from "../../ui/medidas";
-import { Cartao, Num, Rs, T, B } from "../../ui/kit";
+import { Cartao, Num, T, B } from "../../ui/kit";
 import { Foguinho } from "../../ui/foguinho";
 import { Icone } from "../../ui/icone";
 import { ui } from "../../ui/folha";
@@ -28,10 +28,7 @@ export function FraseSequencia({ st }: { st: any }) {
   const m = st.mesAtual, nome = MES_LONGO[Number(m.mes.slice(5)) - 1];
   if (m.estado === "batido") return <>Meta de {nome} batida. A sequência segue acesa!</>;
   if (m.estado === "sem_meta") return <>Sem renda cadastrada em {nome}, o mês não conta nem quebra a sequência.</>;
-  const falta = Math.max(0, m.meta - m.investido);
-  return st.atual
-    ? <>Faltam <Rs style={{ fontSize: 13, fontWeight: "600" }}>{FC.fmt.brlTexto(falta)}</Rs> para manter a sequência em {nome}.</>
-    : <>Aporte <Rs style={{ fontSize: 13, fontWeight: "600" }}>{FC.fmt.brlTexto(falta)}</Rs> em {nome} para acender o foguinho.</>;
+  return null;
 }
 
 export function ChipSequencia({ st }: { st: any }) {
@@ -58,7 +55,6 @@ export function CartaoSequencia({ st }: { st: any }) {
         <Icone nome="fechar" tam={13} cor={t.cores.ink3} />
       </View>)
     : <View style={{ width: 10, height: 2, borderRadius: 2, backgroundColor: t.cores.linha }} />;
-  const titulo = (x: any) => `${MES_LONGO[Number(x.mes.slice(5)) - 1]}: ${x.estado === "sem_meta" ? "sem meta" : `${FC.fmt.brlTexto(x.investido, 0)} de ${FC.fmt.brlTexto(x.meta, 0)}`}`;
   return (
     <Cartao style={{ overflow: "hidden" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
@@ -74,7 +70,8 @@ export function CartaoSequencia({ st }: { st: any }) {
       </View>
       <View style={{ flexDirection: "row", marginTop: 18, gap: estreito ? 2 : 4 }}>
         {st.meses.map((x: any) => (
-          <View key={x.mes} style={{ flex: 1, alignItems: "center", gap: 4 }} accessibilityLabel={titulo(x)}>
+          <View key={x.mes} style={{ flex: 1, alignItems: "center", gap: 4 }} accessible accessibilityRole="image" role="img"
+            aria-label={FC.salario.rotuloMesStreak(x)} accessibilityLabel={FC.salario.rotuloMesStreak(x)}>
             <View style={{ width: estreito ? 24 : 30, height: estreito ? 24 : 30, borderRadius: 15, alignItems: "center", justifyContent: "center",
               backgroundColor: x.estado === "batido" ? t.cores.roxoSuave : "transparent" }}>{bola(x)}</View>
             <T style={{ fontSize: 11, color: x.estado === "andamento" ? t.cores.roxo : t.cores.ink3, fontWeight: x.estado === "andamento" || estreito ? "600" : "400" }}>
