@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { router } from "expo-router";
 import { useTema } from "../tema";
-import { useEstado, rerender } from "../estado/app";
+import { useApp, useEstado, rerender } from "../estado/app";
 import { useMedidas } from "../ui/medidas";
 import { Pagina } from "../casca/casca";
 import { B, Botao, BotaoIcone, Cabecalho, Cartao, Chip, Conta, Detalhes, Grade, Item, Kpi, KpiValor, Kpis, Lista, Mensagem, Pilula, Rs, Secao, T, Tabela, Trilha, Vazio, Valores } from "../ui/kit";
@@ -251,6 +251,7 @@ export default function Salario() {
   const t = useTema();
   const e = useEstado();
   const { estreito } = useMedidas();
+  const privado = useApp((s) => s.privado);
   const hoje = FC.datas.hoje().slice(0, 7);
   const [mes, setMes] = useState(mesVisto || hoje);
   useEffect(() => { mesVisto = mes; }, [mes]);
@@ -270,7 +271,21 @@ export default function Salario() {
   const investir = ativo ? Number(ativo.meta_total) || 0 : guia.total;
   const seq = sequencia();
   const { fixos, extras: avulsos } = FC.salario.ganhosDoMes(ganhos, mes);
-  const meses = FC.salario.historicoGanhos(ganhos, mes);
+  const meses = FC.salario.historicoGanhos(ganhos, somaMes(mes, -1));
+  // uma só tabela: linha de grupo por mês; `alvos[i]` é o ganho da linha i (null nos grupos), pois onLinha recebe o índice geral
+  const alvos: any[] = [];
+  const linhasHist: any[] = [];
+  meses.forEach((h: any) => {
+    linhasHist.push({ grupo: privado ? nomeMes(h.mes) : `${nomeMes(h.mes)} · ${FC.fmt.brlTexto(h.total)}` }); alvos.push(null);
+    h.itens.forEach((i: any) => {
+      const rec = i.data ? FC.datas.br(i.data).slice(0, 5) : "no mês";
+      const val = { v: FC.fmt.brlTexto(i.valor), dinheiro: true };
+      linhasHist.push(estreito ? [i.ganho.nome, rec, val]
+        : [i.ganho.nome, i.tipo === "avulso" ? "Pontual" : "Recorrente", FC.CATEGORIAS_GANHO[i.ganho.categoria] || "—", rec, val]);
+      alvos.push(i.ganho);
+    });
+  });
+  const pilulaMeta = (h: any) => h.meta ? (h.investido >= h.meta - 0.5 ? <Pilula cor="verde">meta cumprida</Pilula> : <Pilula cor={h.mes === hoje ? "cinza" : "amarelo"}>{h.mes === hoje ? "em andamento" : "abaixo da meta"}</Pilula>) : null;
   const proximos = FC.salario.proximos(ganhos, FC.datas.hoje(), 2);
   const recebimentos = renda.itens.map((g: any) => ({ g, data: FC.salario.dataRecebimento(g, mes) })).sort((x: any, y: any) => (x.data || "9").localeCompare(y.data || "9"));
   const chipV = (rot: React.ReactNode, v: string) => <Chip><Text style={{ fontSize: 13, color: t.cores.ink2 }}>{rot} </Text><Rs style={{ fontSize: 13, fontWeight: "600" }}>{v}</Rs></Chip>;
@@ -291,8 +306,8 @@ export default function Salario() {
         <T style={{ fontSize: 15, color: t.cores.ink2 }}>Renda de {nomeMes(mes).split(" de ")[0].toLowerCase()}</T>
         <Conta valor={renda.total} style={{ fontSize: tam, lineHeight: tam * 1.08, fontWeight: "600", letterSpacing: -tam * 0.035, marginTop: 6, marginBottom: 16 }} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.espaco.e2 }}>
-          {renda.fixa ? chipV("Fixa", FC.fmt.brlTexto(renda.fixa)) : null}
-          {renda.avulsa ? chipV("Extra", FC.fmt.brlTexto(renda.avulsa)) : null}
+          {renda.fixa ? chipV("Recorrente", FC.fmt.brlTexto(renda.fixa)) : null}
+          {renda.avulsa ? chipV("Pontual", FC.fmt.brlTexto(renda.avulsa)) : null}
           <Chip icone={<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.cores.s1 }} />}>
             <Text style={{ fontSize: 13, color: t.cores.ink2 }}>Investir </Text><Rs style={{ fontSize: 13, fontWeight: "600" }}>{FC.fmt.brlTexto(investir)}</Rs>
             <Text style={{ fontSize: 13, color: t.cores.ink2 }}>{ativo ? (renda.total ? ` (${FC.fmt.num((investir / renda.total) * 100, 0)}%)` : "") : plano.modo !== "valor" ? ` (${FC.fmt.num(plano.percentual, 0)}%${guia.dividendos ? " + dividendos" : ""})` : ""}</Text>
@@ -312,11 +327,14 @@ export default function Salario() {
       </Cartao>
       {proximos.length && mes === hoje ? (() => {
         const p = proximos[0];
-        const dias = FC.datas.dias(FC.datas.hoje(), p.data);
+        const hojeD = FC.datas.hoje();
+        const dias = FC.datas.dias(hojeD, p.data);
         const regra = FC.salario.descreveRegra(p.ganho);
         return (
           <Mensagem tipo="info" icone="carteira" style={{ marginTop: t.espaco.e3 }}>
-            <T style={{ fontSize: 14 }}>Próximo recebimento: <B>{p.ganho.nome}</B> de <Rs style={{ fontSize: 14, fontWeight: "600" }}>{FC.fmt.brlTexto(p.valor)}</Rs> em <B>{FC.datas.br(p.data)}</B> ({dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`}{regra ? ", " + regra : ""}).</T>
+            <View accessible accessibilityLabel={FC.salario.fraseProximo(p, hojeD, privado)} role="group">
+              <T style={{ fontSize: 14 }}>Próximo recebimento: <B>{p.ganho.nome}</B> de <Rs style={{ fontSize: 14, fontWeight: "600" }}>{FC.fmt.brlTexto(p.valor)}</Rs> em <B>{FC.datas.br(p.data)}</B> ({dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `em ${dias} dias`}{regra ? ", " + regra : ""}).</T>
+            </View>
           </Mensagem>
         );
       })() : null}
@@ -364,20 +382,33 @@ export default function Salario() {
       <Secao><CartaoPlano key={JSON.stringify(plano)} plano={plano} ganhos={ganhos} /></Secao>
 
       <Secao titulo="Últimos 6 meses" sub="quanto entrou e quanto virou investimento">
-        <Cartao semPad>
-          <Tabela minimo={640} cabecas={[{ t: "Mês", largura: 170 }, { t: "Renda", n: true }, { t: "Meta do plano", n: true }, { t: "Investido", n: true }, { t: "% da renda", n: true }, { t: "", largura: 150 }]}
-            linhas={[...historico].reverse().map((h: any) => [
-              nomeMes(h.mes), { v: FC.fmt.brlTexto(h.renda), dinheiro: true }, { v: h.meta ? FC.fmt.brlTexto(h.meta) : "—", dinheiro: true },
-              { v: FC.fmt.brlTexto(h.investido), dinheiro: true }, h.renda ? FC.fmt.num((h.investido / h.renda) * 100, 0) + "%" : "—",
-              { v: h.meta ? (h.investido >= h.meta - 0.5 ? <Pilula cor="verde">meta cumprida</Pilula> : <Pilula cor={h.mes === hoje ? "cinza" : "amarelo"}>{h.mes === hoje ? "em andamento" : "abaixo da meta"}</Pilula>) : null },
-            ])} />
-        </Cartao>
+        {estreito ? (
+          <Lista>
+            {[...historico].reverse().map((h: any) => (
+              <Item key={h.mes} titulo={nomeMes(h.mes)}
+                detalhe={<T style={{ fontSize: 13, color: t.cores.ink2 }}>
+                  Investido <Rs style={{ fontSize: 13, color: t.cores.ink2 }}>{FC.fmt.brlTexto(h.investido)}</Rs>
+                  {h.meta ? <> de <Rs style={{ fontSize: 13, color: t.cores.ink2 }}>{FC.fmt.brlTexto(h.meta)}</Rs></> : null}
+                  {h.renda ? ` · ${FC.fmt.num((h.investido / h.renda) * 100, 0)}% da renda` : ""}</T>}
+                direita={pilulaMeta(h)} />
+            ))}
+          </Lista>
+        ) : (
+          <Cartao semPad>
+            <Tabela cabecas={[{ t: "Mês", largura: 170 }, { t: "Renda", n: true }, { t: "Meta do plano", n: true }, { t: "Investido", n: true }, { t: "% da renda", n: true }, { t: "", largura: 150 }]}
+              linhas={[...historico].reverse().map((h: any) => [
+                nomeMes(h.mes), { v: FC.fmt.brlTexto(h.renda), dinheiro: true }, { v: h.meta ? FC.fmt.brlTexto(h.meta) : "—", dinheiro: true },
+                { v: FC.fmt.brlTexto(h.investido), dinheiro: true }, h.renda ? FC.fmt.num((h.investido / h.renda) * 100, 0) + "%" : "—",
+                { v: pilulaMeta(h) },
+              ])} />
+          </Cartao>
+        )}
       </Secao>
 
       <Secao titulo="Ganhos" sub={`do mês de ${nomeMes(mes).split(" de ")[0].toLowerCase()}`}>
         <Grade colunas={2}>
           <View>
-            <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2, marginBottom: t.espaco.e3 }}>Todo mês</T>
+            <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2, marginBottom: t.espaco.e3 }}>Recorrentes</T>
             <Lista>
               {fixos.length ? fixos.map((g: any) => {
                 const regra = FC.salario.descreveRegra(g);
@@ -388,32 +419,27 @@ export default function Salario() {
                     detalhe={`${regra ? regra + (dataRec ? " · " + FC.datas.br(dataRec).slice(0, 5) : "") + " · " : ""}${FC.CATEGORIAS_GANHO[g.categoria]} · desde ${FC.datas.mesAno(g.inicio)}${g.fim ? " até " + FC.datas.mesAno(g.fim) : ""}`}
                     valores={<Valores b={FC.fmt.brlTexto(g.valor_mes)} small="por mês" />} />
                 );
-              }) : <Vazio icone="💼" titulo="Nenhum ganho fixo" texto="Salário, pró-labore, aluguel — o que entra todo mês." />}
+              }) : <Vazio icone="💼" titulo="Nenhum ganho recorrente" texto="Salário, pró-labore, aluguel — o que entra todo mês." />}
             </Lista>
           </View>
           <View>
-            <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2, marginBottom: t.espaco.e3 }}>Extras</T>
+            <T style={{ fontSize: 13, fontWeight: "500", color: t.cores.ink2, marginBottom: t.espaco.e3 }}>Pontuais</T>
             <Lista>
               {avulsos.length ? avulsos.map((g: any) => (
                 <Item key={g.id} chevron onPress={() => formGanho(g)} titulo={g.nome} detalhe={`${FC.CATEGORIAS_GANHO[g.categoria]} · ${FC.datas.br(g.inicio)}`}
                   valores={<Valores b={FC.fmt.brlTexto(g.valor_mes)} />} />
-              )) : <Vazio icone="🎁" titulo="Nenhum extra" texto="Bônus, 13º, férias, freelas." />}
+              )) : <Vazio icone="🎁" titulo="Nenhum ganho pontual" texto="Bônus, 13º, férias, freelas." />}
             </Lista>
           </View>
         </Grade>
         {meses.length ? (
           <Detalhes rotulo="Histórico de ganhos" tam={15} style={{ marginTop: t.espaco.e4 }}>
-            {meses.map((h: any) => (
-              <Detalhes key={h.mes} rotulo={`${nomeMes(h.mes)} · ${FC.fmt.brlTexto(h.total)}`} tam={14}>
-                <Cartao semPad>
-                  <Tabela minimo={640} onLinha={(k) => formGanho(h.itens[k].ganho)} cabecas={[{ t: "Ganho", largura: 180 }, { t: "Tipo" }, { t: "Categoria" }, { t: "Recebido em" }, { t: "Valor", n: true }]}
-                    linhas={h.itens.map((i: any) => [
-                      i.ganho.nome, i.tipo === "avulso" ? "Extra" : "Todo mês", FC.CATEGORIAS_GANHO[i.ganho.categoria] || "—",
-                      i.data ? FC.datas.br(i.data).slice(0, 5) : "no mês", { v: FC.fmt.brlTexto(i.valor), dinheiro: true },
-                    ])} />
-                </Cartao>
-              </Detalhes>
-            ))}
+            <Cartao semPad>
+              <Tabela minimo={estreito ? 340 : 640} onLinha={(k) => { if (alvos[k]) formGanho(alvos[k]); }}
+                cabecas={estreito ? [{ t: "Ganho", largura: 150 }, { t: "Recebido em", largura: 100 }, { t: "Valor", n: true }]
+                  : [{ t: "Ganho", largura: 180 }, { t: "Tipo" }, { t: "Categoria" }, { t: "Recebido em" }, { t: "Valor", n: true }]}
+                linhas={linhasHist} />
+            </Cartao>
           </Detalhes>
         ) : null}
       </Secao>
