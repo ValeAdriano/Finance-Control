@@ -339,8 +339,6 @@ export default function Salario() {
         );
       })() : null}
 
-      {seq ? <Secao titulo="Sequência de aportes" sub="meses seguidos batendo a meta do plano"><CartaoSequencia st={seq} /></Secao> : null}
-
       <Secao titulo="Guia do mês" sub="o que o plano manda aportar e quanto já foi">
         {ativo ? (
           <CartaoMes p={ativo} e={FC.estado} guia dividendos={plano.reinvestir_dividendos ? dividendosDoMes(mes) : 0} />
@@ -376,34 +374,7 @@ export default function Salario() {
         )}
       </Secao>
 
-      <OrdemCerta e={FC.estado} />
-      <PlanosMensais e={FC.estado} omitir={ativo?.id} />
-
-      <Secao><CartaoPlano key={JSON.stringify(plano)} plano={plano} ganhos={ganhos} /></Secao>
-
-      <Secao titulo="Últimos 6 meses" sub="quanto entrou e quanto virou investimento">
-        {estreito ? (
-          <Lista>
-            {[...historico].reverse().map((h: any) => (
-              <Item key={h.mes} titulo={nomeMes(h.mes)}
-                detalhe={<T style={{ fontSize: 13, color: t.cores.ink2 }}>
-                  Investido <Rs style={{ fontSize: 13, color: t.cores.ink2 }}>{FC.fmt.brlTexto(h.investido)}</Rs>
-                  {h.meta ? <> de <Rs style={{ fontSize: 13, color: t.cores.ink2 }}>{FC.fmt.brlTexto(h.meta)}</Rs></> : null}
-                  {h.renda ? ` · ${FC.fmt.num((h.investido / h.renda) * 100, 0)}% da renda` : ""}</T>}
-                direita={pilulaMeta(h)} />
-            ))}
-          </Lista>
-        ) : (
-          <Cartao semPad>
-            <Tabela cabecas={[{ t: "Mês", largura: 170 }, { t: "Renda", n: true }, { t: "Meta do plano", n: true }, { t: "Investido", n: true }, { t: "% da renda", n: true }, { t: "", largura: 150 }]}
-              linhas={[...historico].reverse().map((h: any) => [
-                nomeMes(h.mes), { v: FC.fmt.brlTexto(h.renda), dinheiro: true }, { v: h.meta ? FC.fmt.brlTexto(h.meta) : "—", dinheiro: true },
-                { v: FC.fmt.brlTexto(h.investido), dinheiro: true }, h.renda ? FC.fmt.num((h.investido / h.renda) * 100, 0) + "%" : "—",
-                { v: pilulaMeta(h) },
-              ])} />
-          </Cartao>
-        )}
-      </Secao>
+      {seq ? <Secao titulo="Sequência de aportes" sub="meses seguidos batendo a meta do plano"><CartaoSequencia st={seq} /></Secao> : null}
 
       <Secao titulo="Ganhos" sub={`do mês de ${nomeMes(mes).split(" de ")[0].toLowerCase()}`}>
         <Grade colunas={2}>
@@ -442,6 +413,36 @@ export default function Salario() {
             </Cartao>
           </Detalhes>
         ) : null}
+      </Secao>
+
+      <Secao><CartaoPlano key={JSON.stringify(plano)} plano={plano} ganhos={ganhos} /></Secao>
+
+      <PlanosMensais e={FC.estado} omitir={ativo?.id} />
+
+      <OrdemCerta e={FC.estado} />
+
+      <Secao titulo="Últimos 6 meses" sub="quanto entrou e quanto virou investimento">
+        {estreito ? (
+          <Lista>
+            {[...historico].reverse().map((h: any) => (
+              <Item key={h.mes} titulo={nomeMes(h.mes)}
+                detalhe={<T style={{ fontSize: 13, color: t.cores.ink2 }}>
+                  Investido <Rs style={{ fontSize: 13, color: t.cores.ink2 }}>{FC.fmt.brlTexto(h.investido)}</Rs>
+                  {h.meta ? <> de <Rs style={{ fontSize: 13, color: t.cores.ink2 }}>{FC.fmt.brlTexto(h.meta)}</Rs></> : null}
+                  {h.renda ? ` · ${FC.fmt.num((h.investido / h.renda) * 100, 0)}% da renda` : ""}</T>}
+                direita={pilulaMeta(h)} />
+            ))}
+          </Lista>
+        ) : (
+          <Cartao semPad>
+            <Tabela cabecas={[{ t: "Mês", largura: 170 }, { t: "Renda", n: true }, { t: "Meta do plano", n: true }, { t: "Investido", n: true }, { t: "% da renda", n: true }, { t: "", largura: 150 }]}
+              linhas={[...historico].reverse().map((h: any) => [
+                nomeMes(h.mes), { v: FC.fmt.brlTexto(h.renda), dinheiro: true }, { v: h.meta ? FC.fmt.brlTexto(h.meta) : "—", dinheiro: true },
+                { v: FC.fmt.brlTexto(h.investido), dinheiro: true }, h.renda ? FC.fmt.num((h.investido / h.renda) * 100, 0) + "%" : "—",
+                { v: pilulaMeta(h) },
+              ])} />
+          </Cartao>
+        )}
       </Secao>
     </Pagina>
   );
