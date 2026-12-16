@@ -10,7 +10,7 @@ import { useMedidas } from "../ui/medidas";
 import { Botao, BotaoIcone, T } from "../ui/kit";
 import { Campo, Entrada, Interruptor, Segmentado } from "../ui/campos";
 import { ui, telaCheia, type ApiFolha } from "../ui/folha";
-import { Palco, type PalcoRef } from "../recap/Palco";
+import { Palco, type PalcoRef } from "../recap/PalcoView";
 import type { CfgPalco } from "../recap/palco";
 import FC from "../nucleo";
 

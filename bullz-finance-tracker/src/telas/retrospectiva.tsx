@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Pagina } from "../casca/casca";
 import { Botao, Roda, T, Vazio } from "../ui/kit";
 import { ui, telaCheia, type ApiFolha } from "../ui/folha";
-import { Palco } from "../recap/Palco";
+import { Palco } from "../recap/PalcoView";
 import type { CfgPalco } from "../recap/palco";
 import FC from "../nucleo";
 

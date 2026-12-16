@@ -30,7 +30,7 @@ App de finanças pessoais em React Native + Expo (iOS, Android e web), com núcl
 - Testes do setor passam; no fim, `npm run verifica` passa; tela conferida no navegador (`npm run web`) quando mexer em UI.
 
 ## Armadilhas
-- O macOS ignora maiúsculas em caminhos; Linux e Vercel não. Import com caixa errada (ex.: `recap/Palco` vs `recap/palco`) passa aqui e quebra lá.
+- O macOS ignora maiúsculas em caminhos; Linux e Vercel não. Dois arquivos que diferem só na caixa fazem o import resolver um aqui e outro lá; `testes/caixa-arquivos.test.js` barra isso.
 - O site HTML original foi removido em 2026-10-19; `nucleo/` e `supabase/` vieram dele e são a fonte da verdade do cálculo.
 - Migrations novas são aplicadas à mão no SQL Editor do Supabase (veja `docs/progresso.md`).
 
